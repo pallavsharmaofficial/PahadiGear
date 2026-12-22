@@ -34,6 +34,7 @@ def ls(p): return re.findall(r'<Prefix>([^<]*_L2A/)</Prefix>',urllib.request.url
 def sentinel(c):
     M=mgrs.MGRS(); dy=SIZE/2/110900; dx=dy/math.cos(math.radians(c[0]))
     tiles={M.toMGRS(c[0]+i*dy,c[1]+j*dx,MGRSPrecision=0) for i in(-1,0,1) for j in(-1,0,1)}
+    tiles={t[:2]+b+t[3:] for t in tiles for b in((t[2],'R','S') if 31<c[0]<33 else t[2])}  # near 32 N the two naming schemes disagree on the band
     pre=[f'sentinel-s2-l2a-cogs/{t[:2]}/{t[2]}/{t[3:]}/{y}/{m}/' for t in tiles for y in(2023,2024,2025) for m in(9,10)]
     with cf.ThreadPoolExecutor(12) as ex:
         sc=[s for l in ex.map(ls,pre) for s in l]
@@ -44,11 +45,19 @@ def sentinel(c):
             except Exception as e: return (99,s)
         best=sorted(ex.map(score,sc))
     print('   ',len(sc),'scenes, best',best[:2],flush=True)
-    with rasterio.open('/vsicurl/'+B+best[0][1]+'TCI.tif') as s:
-        return np.stack([warp('/vsicurl/'+B+best[0][1]+'TCI.tif',c,SIZE,1638,R.cubic,b) for b in(1,2,3)],-1),best[0][1]
+    get=lambda u: np.stack([warp('/vsicurl/'+B+u+'TCI.tif',c,SIZE,1638,R.cubic,b) for b in(1,2,3)],-1)
+    im=get(best[0][1])
+    seen={}; alt=[q for q in best[1:] if q[0]<90 and seen.setdefault(q[1][:28],[]).append(q) is None and len(seen[q[1][:28]])<=4]
+    for q in alt:                      # the edge of a swath: fill from the next clearest day, colour-matched
+        hole=im.max(-1)<3
+        if hole.mean()<.002: break
+        o=get(q[1]).astype(float); ok=~hole&(o.max(-1)>3)
+        if (o.max(-1)[hole]>3).mean()<.5 or ok.mean()<.2: continue
+        k=im[ok].mean(0)/np.maximum(1,o[ok].mean(0)); im[hole]=np.clip(o[hole]*k,0,255).astype(np.uint8)
+    return im,best[0][1]
 with rasterio.Env(**ENV):
     for k,m in MAPS.items():
-        if os.path.exists(f'{OUT}/{k}.npz'): continue
+        if os.path.exists(f'{OUT}/{k}.npz') or (len(sys.argv)>2 and k not in sys.argv[2:]): continue
         c=m['c']; h=dem(c,SIZE,1025,10); far=dem(c,FAR,513,30); lc=landcover(c,SIZE,1024); flc=landcover(c,FAR,512); img,scene=sentinel(c)
         np.savez_compressed(f'{OUT}/{k}.npz',h=h,far=far,lc=lc,flc=flc,img=img,scene=scene)
         print(k,h.min(),h.max(),far.min(),far.max(),dict(zip(*np.unique(lc,return_counts=True))),flush=True)

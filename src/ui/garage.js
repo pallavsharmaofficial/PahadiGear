@@ -1,0 +1,16 @@
+// The car on a turntable. Drag to look around it, or sit inside.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CarModel } from '../gfx/car.js';
+import { SPEC } from '../physics/vehicle.js';
+import { skyU } from '../gfx/sky.js';
+export class Garage {
+  constructor(cv, spec) {
+    this.cv = cv; const R = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .95; R.shadowMap.enabled = true; const S = this.s = new THREE.Scene(); const p = new THREE.PMREMGenerator(R); S.environment = p.fromScene(new RoomEnvironment(), .03).texture; S.environmentIntensity = .42; p.dispose(); S.fog = new THREE.Fog(0xffffff, 900, 1000); this.c = new THREE.PerspectiveCamera(30, 1, .1, 60);
+    const l = new THREE.DirectionalLight(0xfff1dc, 2.6); l.position.set(4, 7, -5); l.castShadow = true; l.shadow.mapSize.setScalar(1024); const k = l.shadow.camera; k.left = k.bottom = -4; k.right = k.top = 4; l.shadow.normalBias = .03; l.shadow.radius = 5; S.add(l); const f = new THREE.Mesh(new THREE.CircleGeometry(2.9, 64), new THREE.MeshStandardMaterial({ color: 0x343b3f, roughness: .55 })); f.rotation.x = -Math.PI / 2; f.position.y = -.80; f.receiveShadow = true; S.add(f); this.floor = f;
+    this.yaw = 2.55; this.pit = .16; this.t = performance.now(); this.build(spec); this.offs = []; const on = (e, fn) => { cv.addEventListener(e, fn); }; let id = null, x = 0, y = 0; on('pointerdown', (e) => { id = e.pointerId; x = e.clientX; y = e.clientY; cv.setPointerCapture(id); this.held = true; }); on('pointermove', (e) => { if (e.pointerId !== id) return; this.yaw -= (e.clientX - x) * .008; this.pit = Math.max(-.02, Math.min(.9, this.pit + (e.clientY - y) * .005)); x = e.clientX; y = e.clientY; }); for (const q of ['pointerup', 'pointercancel']) on(q, () => { id = null; this.held = false; this.t0 = performance.now(); }); this.saved = [skyU.uFogD?.value]; R.setAnimationLoop(() => this.frame());
+  }
+  build(spec) { if (this.m) this.s.remove(this.m.group); this.m = new CarModel(spec); this.m.pose({ ax: [{ y: 0, a: 0 }, { y: 0, a: 0 }], st: [-.35, -.35, 0, 0], rot: [0, 0, 0, 0], steer: .5, brake: false, lights: true, gear: 1, low: false }); this.s.add(this.m.group); this.floor.position.y = SPEC.hub - SPEC.R; }
+  frame() { const n = performance.now(), dt = Math.min(.05, (n - this.t) / 1000); this.t = n; if (!this.held && n - (this.t0 || 0) > 2500 && !matchMedia('(prefers-reduced-motion:reduce)').matches) this.yaw += dt * .22; const w = this.cv.clientWidth, h = this.cv.clientHeight; if (!w || !h) return; if (w !== this.w || h !== this.h) { this.w = w; this.h = h; this.r.setPixelRatio(Math.min(2, devicePixelRatio)); this.r.setSize(w, h, false); this.c.aspect = w / h; this.c.updateProjectionMatrix(); } const D = 6.5 * Math.max(1, 1.28 / this.c.aspect); this.c.position.set(Math.sin(this.yaw) * Math.cos(this.pit) * D, .25 + Math.sin(this.pit) * D, Math.cos(this.yaw) * Math.cos(this.pit) * D); this.c.lookAt(0, .12, 0); this.r.render(this.s, this.c); }
+  dispose() { this.r.setAnimationLoop(null); this.r.dispose(); this.r.forceContextLoss(); }
+}

@@ -10,7 +10,7 @@ android {
         minSdk 26
         targetSdk 34
         versionCode code
-        versionName "1.0.${code}"
+        versionName "2.0.${code}"
     }
     // Test signing so sideloaded builds update in place. A Play Store build needs its own private key.
     signingConfigs {

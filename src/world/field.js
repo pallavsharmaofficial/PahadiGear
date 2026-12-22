@@ -47,11 +47,11 @@ export class Field {
     // roads → flat segment array: x0,y0,z0,x1,y1,z1,halfWidth,surface,bridge,road
     const S = [], W = []; this.S = S;
     this.meta.roads.forEach((r, ri) => {
-      const p = r.p, br = new Set(r.b || []), n = p.length / 3, K = new Float32Array(n); // hairpins are cut wider, as they are in the hills
+      const p = r.p, br = new Set([...(r.b || []), ...(r.t || [])]), tn = new Set(r.t || []), n = p.length / 3, K = new Float32Array(n); // hairpins are cut wider, as they are in the hills
       for (let i = 1; i < n - 1; i++) { const a = i * 3, ux = p[a] - p[a - 3], uz = p[a + 2] - p[a - 1], vx = p[a + 3] - p[a], vz = p[a + 5] - p[a + 2]; K[i] = Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz)) / (Math.hypot(ux, uz) + Math.hypot(vx, vz)) * 20; }
       const wide = (k) => { let m = 0; for (let j = -3; j <= 4; j++) m = Math.max(m, (K[k + j] || 0) * (1 - Math.abs(j - .5) * .2)); return Math.min(3.2, Math.max(0, m - .03) * 14); };
       if (!r.flat) { r.flat = 1; const o = p.slice(); for (let i = 1; i < n - 1; i++) { const q = wide(i); if (q < 1 || br.has(i) || wide(i - 1) > q || wide(i + 1) >= q) continue; for (const dir of [-1, 1]) { let d = 0; for (let j = i; j >= 0 && j < n && d < 14; j += dir) { if (j !== i) d += Math.hypot(o[j * 3] - o[(j - dir) * 3], o[j * 3 + 2] - o[(j - dir) * 3 + 2]) / 10; if (br.has(j)) break; p[j * 3 + 1] += (o[i * 3 + 1] - p[j * 3 + 1]) * (1 - smooth(2, 14, d)); } } } } // the turn itself is a level pad
-      for (let i = 0; i + 5 < p.length; i += 3) { const k = i / 3; S.push(p[i] / 10, p[i + 1] / 10, p[i + 2] / 10, p[i + 3] / 10, p[i + 4] / 10, p[i + 5] / 10, r.w / 2 + wide(k), r.s, br.has(k) && br.has(k + 1) ? 1 : 0, ri); }
+      for (let i = 0; i + 5 < p.length; i += 3) { const k = i / 3; S.push(p[i] / 10, p[i + 1] / 10, p[i + 2] / 10, p[i + 3] / 10, p[i + 4] / 10, p[i + 5] / 10, r.w / 2 + wide(k), r.s, tn.has(k) && tn.has(k + 1) ? 2 : br.has(k) && br.has(k + 1) ? 1 : 0, ri); }
     });
     this.S = new Float32Array(S); this.nS = S.length / 10;
     this.meta.water.forEach((r, ri) => { const p = r.p; for (let i = 0; i + 5 < p.length; i += 3) W.push(p[i] / 10, p[i + 1] / 10, p[i + 2] / 10, p[i + 3] / 10, p[i + 4] / 10, p[i + 5] / 10, r.w / 2, r.w > 6 ? 1.1 : 0.35, 0, ri); });
@@ -64,7 +64,7 @@ export class Field {
     for (let i = 0; i < nb; i++) { const o = i * 6; this.B[o] = B[o] / 2; this.B[o + 1] = B[o + 1] / 2; this.B[o + 2] = B[o + 2] / 20; this.B[o + 3] = B[o + 3] / 20; this.B[o + 4] = B[o + 4] / 1000; this.B[o + 5] = B[o + 5] / 10; }
     this.bi = csr(nb, (f) => { for (let i = 0; i < nb; i++) { const o = i * 6, r = Math.hypot(this.B[o + 2], this.B[o + 3]), [a, b] = cellRange(this.B[o], this.B[o], r), [c, d] = cellRange(this.B[o + 1], this.B[o + 1], r); for (let z = c; z <= d; z++) for (let x = a; x <= b; x++) f(z * NC + x, i); } });
     this.tiles = new Map(); this.rockCells = new Map(); this.treeCells = new Map();
-    this.R = { d: 1e9, hw: 0, s: 0, y: 0, b: 0, i: -1, deck: -1e9 }; this.Q = { lvl: -1e9, d: 1e9 };
+    this.R = { d: 1e9, hw: 0, s: 0, y: 0, b: 0, i: -1, deck: -1e9, tn: 0 }; this.Q = { lvl: -1e9, d: 1e9 };
   }
   setEnv(env) { this.season = env.season || 'summer'; this.snowLine = this.season === 'winter' ? 2500 : this.season === 'monsoon' ? 5600 : 5000; this.tiles?.clear(); }
   /** Raw DEM, Catmull-Rom. */
@@ -80,7 +80,7 @@ export class Field {
   /** Nearest road at x,z into this.R. Returns the ground height with rivers, cuttings and embankments applied. `fine` adds small relief. */
   height(x, z, fine = true) {
     const s = this.seed; let h = this.dem(x, z);
-    const cx = (x + HALF) / CELL | 0, cz = (z + HALF) / CELL | 0, inside = x >= -HALF && z >= -HALF && cx < NC && cz < NC, c = cz * NC + cx, R = this.R; R.d = 1e9; R.i = -1; R.b = 0; R.deck = -1e9; this.Q.lvl = -1e9; this.Q.d = 1e9;
+    const cx = (x + HALF) / CELL | 0, cz = (z + HALF) / CELL | 0, inside = x >= -HALF && z >= -HALF && cx < NC && cz < NC, c = cz * NC + cx, R = this.R; R.d = 1e9; R.i = -1; R.b = 0; R.tn = 0; R.deck = -1e9; this.Q.lvl = -1e9; this.Q.d = 1e9;
     let n = noise(x / 23, z / 23, s) * 1.1 + noise(x / 8.3, z / 8.3, s + 1) * .42; if (fine) n += noise(x / 2.9, z / 2.9, s + 2) * .15 + noise(x / 1.1, z / 1.1, s + 3) * .045;
     if (!inside) return h + n;
     // rivers
@@ -92,13 +92,14 @@ export class Field {
     // roads: cut into the hill above, bank up below
     const S = this.S, a = this.ri.s[c], e = this.ri.s[c + 1];
     if (e > a) {
-      let U = 1e9, L = -1e9, bd = 1e9, bi = -1, bt = 0, by = 0, nc = 0; const it = this.ri.it;
+      let tl = -1e9, U = 1e9, L = -1e9, bd = 1e9, bi = -1, bt = 0, by = 0, nc = 0; const it = this.ri.it;
       for (let k = a; k < e; k++) {
-        const i = it[k], o = i * 10, dx = S[o + 3] - S[o], dz = S[o + 5] - S[o + 2]; let t = ((x - S[o]) * dx + (z - S[o + 2]) * dz) / (dx * dx + dz * dz + 1e-6); t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const i = it[k], o = i * 10, dx = S[o + 3] - S[o], dz = S[o + 5] - S[o + 2]; let t = ((x - S[o]) * dx + (z - S[o + 2]) * dz) / (dx * dx + dz * dz + 1e-6); const tr = t; t = t < 0 ? 0 : t > 1 ? 1 : t;
         const px = x - S[o] - dx * t, pz = z - S[o + 2] - dz * t, d2 = px * px + pz * pz; if (d2 > REACH * REACH) continue; const d = Math.sqrt(d2) - S[o + 6], y = S[o + 1] + (S[o + 4] - S[o + 1]) * t;
-        if (S[o + 8]) { if (d < .35 && y > R.deck) R.deck = y; if (d < 0) { R.b = 1; } continue; }
+        if (S[o + 8]) { if (d < .35 && y > R.deck) R.deck = y; if (d < 0) { if (S[o + 8] > 1) R.tn = 1; else R.b = 1; } if (S[o + 8] > 1 && tr > -.03 && tr < 1.03 && d < 13) tl = Math.max(tl, y + 8.6 - Math.max(0, d - 2.6) * .95); continue; }
         if (d < .6 && nc < 24) { CD[nc] = d; CY[nc++] = y; } if (d < bd) { bd = d; bi = i; bt = t; by = y; } const e1 = d > .7 ? d - .7 : 0, fade = d > 30 ? (d - 30) * 4 : 0, u = y + e1 * 1.25 + fade, l = y - e1 * .8 - fade; if (u < U) U = u; if (l > L) L = l;
       }
+      if (tl > h + n) { h = tl; n *= .5; } // rock and fill over a tunnel
       if (nc > 1) { let a = 0, b = 0; for (let k = 0; k < nc; k++) if (Math.abs(CY[k] - by) < 2.6) { const w = (.6 - CD[k]) ** 2; a += w; b += w * CY[k]; } if (a > 1e-6) by = b / a; } // inside a bend the two legs melt together
       if (bi >= 0) {
         const o = bi * 10, hw = S[o + 6], sf = S[o + 7], w = bd > 0 ? smooth(.2, 6, bd) : 0; R.d = bd + hw; R.hw = hw; R.s = sf; R.y = by; R.i = bi;
@@ -178,8 +179,8 @@ export class Field {
   ground(x, z, y) {
     const tx = Math.floor(x / 4), tz = Math.floor(z / 4), t = (tx === this._tx && tz === this._tz && this._tt && this._tt === this.tiles.get(this._tk)) ? this._tt : (this._tx = tx, this._tz = tz, this._tk = (tx + 4096) * 16384 + tz + 4096, this._tt = this.tile(tx, tz));
     const u = (x - tx * 4) * 8, v = (z - tz * 4) * 8, i = Math.min(31, u | 0), j = Math.min(31, v | 0), a = u - i, b = v - j, o = j * 33 + i;
-    if (t.D) { const d = Math.max(t.D[o], t.D[o + 1], t.D[o + 33], t.D[o + 34]); if (d > -1e8 && y > d - 1.3) return d; }
+    if (t.D) { const d = Math.max(t.D[o], t.D[o + 1], t.D[o + 33], t.D[o + 34]); if (d > -1e8 && y > d - 1.3) { const q = t.H[o]; if (q <= d + 1.6 || y < (d + q) / 2 + .8) return d; } }
     const H = t.H; return (H[o] * (1 - a) + H[o + 1] * a) * (1 - b) + (H[o + 33] * (1 - a) + H[o + 34] * a) * b;
   }
-  groundId(x, z, y) { const tx = Math.floor(x / 4), tz = Math.floor(z / 4), t = this.tile(tx, tz), i = Math.round((x - tx * 4) * 2), j = Math.round((z - tz * 4) * 2); if (t.D) { const d = t.D[Math.min(32, j * 4) * 33 + Math.min(32, i * 4)]; if (d > -1e8 && y > d - 1.3) return SURF.DECK; } return t.id[j * 9 + i]; }
+  groundId(x, z, y) { const tx = Math.floor(x / 4), tz = Math.floor(z / 4), t = this.tile(tx, tz), i = Math.round((x - tx * 4) * 2), j = Math.round((z - tz * 4) * 2); if (t.D) { const o = Math.min(32, j * 4) * 33 + Math.min(32, i * 4), d = t.D[o], q = t.H[o]; if (d > -1e8 && y > d - 1.3 && (q <= d + 1.6 || y < (d + q) / 2 + .8)) return SURF.DECK; } return t.id[j * 9 + i]; }
 }

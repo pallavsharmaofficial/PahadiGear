@@ -9,7 +9,7 @@ import scipy.sparse as sp, scipy.sparse.linalg as sl
 from scipy.ndimage import gaussian_filter, map_coordinates
 from maps_config import *
 RAW,OUT=sys.argv[1:3]; only=sys.argv[3:]; H=SIZE/2; STEP=8.
-T={k:pq.read_table(f'{RAW}/ov/{k}.parquet').to_pylist() for k in('segment','water','building','land','division')}
+T={} if only==['index'] else {k:pq.read_table(f'{RAW}/ov/{k}.parquet').to_pylist() for k in('segment','water','building','land','division')}
 name=lambda r:(r['names'] or {}).get('primary')
 # class -> width, surface(0 tar,1 gravel,2 dirt/rock,3 stone path), max grade
 CL={'trunk':(6.5,0,.11),'primary':(6,0,.12),'secondary':(5.5,0,.12),'tertiary':(4.6,0,.14),'unclassified':(3.8,1,.16),'residential':(3.4,1,.2),'living_street':(3.2,1,.2),'service':(3.4,1,.2),'track':(3.0,2,.22),'unknown':(3.0,2,.22),'path':(2.3,2,.34),'footway':(2.3,3,.32),'pedestrian':(3,3,.25),'bridleway':(2.3,2,.34),'steps':(2.3,3,.4),'cycleway':(2.3,2,.3)}
@@ -49,7 +49,7 @@ def build(k,m):
         if not inb(r) or r['subtype']!='road' or r['class'] not in CL: continue
         g=geo(r); segs.append((r,g))
     for r,g in segs:
-        lon=np.array(wkb.loads(r['geometry']).coords)[:,:2]
+        if not name(r) and g.length<140 and r['class'] in('footway','steps','service','pedestrian') and len(segs)>4000: continue   # alleys in towns
         keep={c['connector_id']:c['at'] for c in(r['connectors'] or[])}
         L=g.length; cuts=sorted({0.,1.,*keep.values()})
         w,sf,gr=CL[r['class']]
@@ -59,6 +59,8 @@ def build(k,m):
         if (name(r) or '')=='Kaza-Grampoo Road' and k in('rohtang','chandratal'): sf=2; w=4.6   # the notorious unsealed stretch
         if k=='sach' and r['class']=='primary': sf=2; w=4.2; gr=.17
         br=[(f.get('between') or[0,1]) for f in(r['road_flags'] or[]) if 'is_bridge' in(f['values'] or[])]
+        tn=[(f.get('between') or [0,1]) for f in(r['road_flags'] or[]) if 'is_tunnel' in(f['values'] or[])] if CN.index(r['class'])<10 else []
+        if k=='atal' and name(r)=='Atal Tunnel': w=8.
         ats=[]
         for a,b in zip(cuts[:-1],cuts[1:]):
             n=max(1,round((b-a)*L/STEP)); ats+=[a+(b-a)*i/n for i in range(n)]
@@ -66,13 +68,13 @@ def build(k,m):
         run=[];runs=[]
         for t in ats:
             p=g.interpolate(t,normalized=True)
-            if abs(p.x)<H-40 and abs(p.y)<H-40: run.append((p.x,p.y,any(a-1e-9<=t<=b+1e-9 for a,b in br)))
+            if abs(p.x)<H-40 and abs(p.y)<H-40: run.append((p.x,p.y,any(a-1e-9<=t<=b+1e-9 for a,b in br),any(a-1e-9<=t<=b+1e-9 for a,b in tn)))
             elif run: runs.append(run);run=[]
         if run: runs.append(run)
         for run in runs:
             if len(run)<3: continue
-            ids=[nid(x,z) for x,z,_ in run]
-            roads.append(dict(n=name(r),c=CN.index(r['class']),s=sf,w=w,g=gr,i=ids,b=[q[2] for q in run]))
+            ids=[nid(x,z) for x,z,_,_ in run]
+            roads.append(dict(n=name(r),c=CN.index(r['class']),s=sf,w=w,g=gr,i=ids,b=[q[2] for q in run],t=[q[3] for q in run]))
     X=np.array(X);Z=np.array(Z);N=len(X)
     # waterways
     lines=[STRtree([LineString(np.c_[X[r['i']],Z[r['i']]]) for r in roads])]; tree=lines[0]
@@ -88,9 +90,9 @@ def build(k,m):
             if name(r) in('Spiti River','Chandra River','Chandra','Alaknanda'): w=22.
             n=max(4,int(q.length/12)); pt=np.array([q.interpolate(i/n,normalized=True).coords[0][:2] for i in range(n+1)])
             water.append(dict(n=name(r),w=w,p=pt,big=big,g=q))
-    bridge=np.zeros(N,bool); fordn={}
+    bridge=np.zeros(N,bool); tun=np.zeros(N,bool); fordn={}
     for r in roads:
-        for i,b in zip(r['i'],r['b']): bridge[i]|=b
+        for i,b,t in zip(r['i'],r['b'],r['t']): bridge[i]|=b or t; tun[i]|=t
     for wi,wv in enumerate(water):
         for ri in tree.query(wv['g']):
             it=tree.geometries[ri].intersection(wv['g'])
@@ -101,14 +103,22 @@ def build(k,m):
                 if wv['big'] or (roads[ri]['c']<2 and roads[ri]['s']==0): bridge[ids[dd<wv['w']/2+9]]=True
                 else: fords.append((wi,int(ids[dd.argmin()]),p.x,p.y))
     # road heights: least squares on the whole network, smooth and within each class's grade
-    dem=S(X,Z); E={}; gm=np.full(N,.0); lam=np.full(N,60.)
+    dem=S(X,Z)
+    for r in roads:                             # a tunnel knows nothing of the mountain above it: straight from portal to portal
+        q=np.array(r['i']); t=np.array(r['t'],bool); j=0
+        while j<len(q):
+            if not t[j]: j+=1; continue
+            e1=j
+            while e1+1<len(q) and t[e1+1]: e1+=1
+            a,b=max(0,j-1),min(len(q)-1,e1+1); dem[q[j:e1+1]]=np.interp(np.arange(j,e1+1),[a,b],[dem[q[a]],dem[q[b]]]) if b>a else dem[q[a]]; j=e1+1
+    E={}; gm=np.full(N,.0); lam=np.full(N,60.)
     for r in roads:
         for a,b in zip(r['i'][:-1],r['i'][1:]):
             if a!=b: E[(min(a,b),max(a,b))]=max(r['g'],E.get((min(a,b),max(a,b)),0))
         if r['c']<10: lam[r['i']]=np.maximum(lam[r['i']],2500)
     e=np.array(list(E)); gmax=np.array(list(E.values())); el=np.maximum(.5,np.hypot(X[e[:,0]]-X[e[:,1]],Z[e[:,0]]-Z[e[:,1]])); M=len(e)
     A=sp.csr_matrix((np.r_[1/el,1/el],(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(N,N)); dg=np.asarray(A.sum(1)).ravel(); dg[dg==0]=1
-    Lp=(sp.identity(N)-sp.diags(1/dg)@A); W0=sp.diags(np.where(bridge,1e-4,1.)); base=W0+Lp.T@sp.diags(lam)@Lp
+    Lp=(sp.identity(N)-sp.diags(1/dg)@A); W0=sp.diags(np.where(tun,.3,np.where(bridge,1e-4,1.))); base=W0+Lp.T@sp.diags(lam)@Lp
     D=sp.csr_matrix((np.r_[np.ones(M),-np.ones(M)],(np.r_[np.arange(M)]*2 if 0 else np.r_[np.arange(M),np.arange(M)],np.r_[e[:,0],e[:,1]])),(M,N))
     y=sl.spsolve(base.tocsc(),W0@dem); lw=np.zeros(M); tg=np.zeros(M)
     for it in range(14):
@@ -179,6 +189,15 @@ def build(k,m):
             near=np.array(rl.geometries[i].interpolate(rl.geometries[i].project(g.centroid)).coords[0][:2]); v=c-near; n=np.hypot(*v)
             if n<1: continue
             c=near+v/n*(roads[i]['w']/2+1+max(L1,L2)/2)
+        ang=math.atan2(a[1],a[0]); u=np.array([math.cos(ang),math.sin(ang)]); v=np.array([-u[1],u[0]])   # nothing may stand on a carriageway
+        rect=lambda f: Polygon([c+u*L1*f/2*i+v*L2*f/2*j for i,j in((-1,-1),(1,-1),(1,1),(-1,1))])
+        nr=[(rl.geometries[q],roads[q]['w']/2+.8) for q in rl.query(rect(1).buffer(5))]
+        for f in(1,.8,.62,.46):
+            pg=rect(f)
+            if all(l.distance(pg)>=w1 for l,w1 in nr): break
+        else: continue
+        L1*=f; L2*=f
+        if min(L1,L2)<2.2: continue
         ht=r['height'] or (r['num_floors'] or (1 if g.area<45 else 2))*2.9
         B.append((c[0]*2,c[1]*2,L1*10,L2*10,math.atan2(a[1],a[0])*1000,min(ht,14)*10))
     # names on the map
@@ -199,20 +218,26 @@ def build(k,m):
     open(o+'/buildings.bin','wb').write(zlib.compress(np.array(B,'<i2').reshape(-1,6).tobytes(),9))
     im=d['img'].astype(float)/255; 
     Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8)).save(o+'/sat.jpg',quality=80,optimize=True)
+    Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8)).resize((420,420),Image.LANCZOS).save(o+'/thumb.jpg',quality=80,optimize=True) if not os.path.exists(o+'/thumb.jpg') else None
     def pr(r):
-        q=r['i']; b=[int(bridge[i]) for i in q]; o={'c':r['c'],'s':r['s'],'w':r['w'],'p':[int(v) for i in q for v in(round(X[i]*10),round(y[i]*10),round(Z[i]*10))]}
+        q=r['i']; b=[int(bridge[i] and not tun[i]) for i in q]; t=[int(v) for v in r['t']]; o={'c':r['c'],'s':r['s'],'w':r['w'],'p':[int(v) for i in q for v in(round(X[i]*10),round(y[i]*10),round(Z[i]*10))]}
         if r['n']: o['n']=r['n']
         if any(b): o['b']=[i for i,v in enumerate(b) if v]
+        if any(t): o['t']=[i for i,v in enumerate(t) if v]
         return o
     meta=dict(id=k,name=m['name'],state=m['state'],lat=la,lon=lo,size=SIZE,h=[lo_,hi],farSize=98304,farH=[fl,fh],classes=CN,scene=str(d['scene']),roads=[pr(r) for r in roads],
       water=[dict({'w':w['w'],'p':[int(v) for (x,z),l in zip(w['p'],w['l']) for v in(round(x*10),round(l*10),round(z*10))]},**({'n':w['n']} if w['n'] else{})) for w in water],lakes=lakes,places=PL,routes=routes,fords=[[round(f[2]),round(f[3])] for f in fords])
     json.dump(meta,open(o+'/map.json','w'),separators=(',',':'),ensure_ascii=False)
     print(k,'nodes',N,'km',round(el.sum()/1000),'bridges',int(bridge.sum()),'fords',len(fords),'lakes',len(lakes),'bld',len(B),'grade p95/max %.2f %.2f'%(np.percentile(dh,95),dh.max()),'|y-dem| p95 %.1f'%np.percentile(abs(y-dem)[~bridge],95),'KB',sum(os.path.getsize(f'{o}/{f}') for f in os.listdir(o))//1024,flush=True)
-for k,m in MAPS.items():
-    if not only or k in only: build(k,m)
+if only!=['index']:
+    for k,m in MAPS.items():
+        if not only or k in only: build(k,m)
 
-import glob
+import glob                                    # what the menu needs: routes with a light outline, and place names
 idx={}
 for f in glob.glob(OUT+'/*/map.json'):
-    q=json.load(open(f)); idx[q['id']]=[{a:r[a] for a in('id','n','k','len','up')} for r in q['routes']]
+    q=json.load(open(f)); L=[]
+    for r in q['routes']:
+        p=np.array(r['p']).reshape(-1,2)/10; g=LineString(p).simplify(12); L.append({**{a:r[a] for a in('id','n','k','len','up')},'q':[int(round(v)) for c in g.coords for v in c]})
+    idx[q['id']]=dict(r=L,h=[round(v) for v in q['h']],n=len(q['places']),p=[[p[0],p[1],p[2],p[3]] for p in q['places'] if p[1] in('town','village','peak','saddle')][:16])
 json.dump(idx,open(OUT+'/index.json','w'),separators=(',',':'),ensure_ascii=False)

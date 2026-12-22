@@ -35,12 +35,13 @@ function coverTex(cv, n) { const d = new Uint8Array(n * n * 4); for (let i = 0; 
 
 const FRAG = /* glsl */`
 precision highp sampler2DArray;
-uniform sampler2DArray tC,tN; uniform sampler2D tSat,tNrm,tRoad,tCov; uniform vec3 uMean[7]; uniform float uSnowLine,uWinter,uWet,uFar,uSize,uSatOn,uDet;
+uniform sampler2DArray tC,tN; uniform sampler2D tSat,tNrm,tRoad,tCov; uniform vec3 uMean[7]; uniform float uSnowLine,uWinter,uWet,uFar,uSize,uSatOn,uDet; uniform vec4 uPort[8]; uniform vec2 uPortD[8];
 varying vec3 vW; varying vec3 vNr; varying vec4 vRd; varying float vUpK;
 float gRough; vec3 gN; float gSun,gAO;
 float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec4 h=fract(sin(vec4(dot(i,vec2(12.9898,78.233)),dot(i+vec2(1,0),vec2(12.9898,78.233)),dot(i+vec2(0,1),vec2(12.9898,78.233)),dot(i+vec2(1,1),vec2(12.9898,78.233))))*43758.5453); return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y); }
 void lay(int L, vec2 uv, vec2 dx, vec2 dy, float far, out vec3 c, out vec3 n){ vec3 a=textureGrad(tC,vec3(uv,float(L)),dx,dy).rgb; vec2 u2=uv*.137+.31; vec3 b=textureGrad(tC,vec3(u2,float(L)),dx*.137,dy*.137).rgb; c=mix(a*(.55+.45*b/uMean[L]),b,far*.65); n=textureGrad(tN,vec3(uv,float(L)),dx,dy).xyz; n.xy=n.xy*2.-1.; }
 vec3 ground(vec3 toCam){
+  if(uFar<.5) for(int i=0;i<8;i++){ vec3 q=vW-uPort[i].xyz; float al=dot(q.xz,uPortD[i]); if(uPort[i].w>0.&&al>0.&&al<34.&&q.y>.12&&q.y<6.4&&abs(q.x*uPortD[i].y-q.z*uPortD[i].x)<uPort[i].w) discard; }
   vec2 muv=vW.xz/uSize+.5; float dist=length(toCam); vec4 nm=texture2D(tNrm,muv); vec3 Nm; Nm.xz=nm.xy*2.-1.004; Nm.y=sqrt(max(.02,1.-dot(Nm.xz,Nm.xz))); gSun=smoothstep(.12,.88,nm.z); gAO=nm.w;
   vec3 Ng=normalize(vNr); Ng=normalize(mix(Nm,Ng,max(vRd.w,(1.-smoothstep(400.,1500.,dist))*.8*(1.-uFar)))); float slope=1.-Ng.y; vec4 cv=texture2D(tCov,muv); vec3 sat=uSatOn>.5?texture2D(tSat,muv).rgb:vec3(0.);
   float nz=n2(vW.xz*.06)*.6+n2(vW.xz*.31)*.3+n2(vW.xz*1.7)*.1; 
@@ -57,19 +58,20 @@ vec3 ground(vec3 toCam){
   for(int i=0;i<7;i++) w[i]*=1.-sn; w[5]=sn*1.25;
   // two strongest layers
   int a=0,b=1; float wa=-1.,wb=-1.; for(int i=0;i<7;i++){ if(w[i]>wa){ wb=wa;b=a;wa=w[i];a=i; } else if(w[i]>wb){ wb=w[i];b=i; } }
-  float fd=smoothstep(12.,120.,dist); vec3 ca,cb,na,nb; vec2 uv=vW.xz*.38; vec2 ur=uv; bool side=false; vec3 an=abs(Ng); if(an.y<.72){ side=true; ur=(an.x>an.z?vW.zy:vW.xy)*vec2(.30,-.30); }
+  float fd=smoothstep(12.,120.,dist); vec3 ca,cb,na,nb; vec2 uv=vW.xz*.29; vec2 ur=uv; bool side=false; vec3 an=abs(Ng); if(an.y<.72){ side=true; ur=(an.x>an.z?vW.zy:vW.xy)*vec2(.22,-.22); }
   vec2 dx=dFdx(uv),dy=dFdy(uv),rx=dFdx(ur),ry=dFdy(ur); lay(a,a==1?ur*.6:uv,a==1?rx*.6:dx,a==1?ry*.6:dy,fd,ca,na); lay(b,b==1?ur*.6:uv,b==1?rx*.6:dx,b==1?ry*.6:dy,fd,cb,nb);
   float ha=na.z*.45+wa, hb=nb.z*.45+wb, m=clamp((ha-hb)/.28*.5+.5,0.,1.); vec3 Ma=uMean[a],Mb=uMean[b];
   // satellite colour carries the real tint; texture carries the grain
-  vec3 sg=sat*1.18+.004; float roadA=on; 
+  float sl=dot(sat,vec3(.3,.55,.15)); vec3 sg=max(mix(vec3(sl),sat,1.12)*1.42+.010,vec3(.018,.024,.012)); sg=mix(sg,vec3(.235,.215,.185)*(.8+.4*nz),cv.b*.7); float roadA=on; 
   vec3 ta=mix(Ma,sg,(a==5||a==4)?0.:mix(.62,1.,smoothstep(30.,900.,dist))*(1.-roadA*.75)), tb=mix(Mb,sg,(b==5||b==4)?0.:mix(.62,1.,smoothstep(30.,900.,dist))*(1.-roadA*.75));
   if(a==6) ta=mix(ta,Ma*1.1,1.-smoothstep(60.,500.,dist)); if(b==6) tb=mix(tb,Mb*1.1,1.-smoothstep(60.,500.,dist)); if(a==0) ta=mix(ta,Ma*vec3(1.05,1.,.8),.35*(1.-fd)); if(b==0) tb=mix(tb,Mb*vec3(1.05,1.,.8),.35*(1.-fd));
-  float dk=1.-smoothstep(500.,2600.,dist); vec3 xa=mix(vec3(1.),ca/Ma,dk),xb=mix(vec3(1.),cb/Mb,dk); vec3 col=mix(tb*xb,ta*xa,m); vec3 dn=mix(nb,na,m)*vec3(1.,1.,1.);
+  float dk=1.-smoothstep(500.,2600.,dist); float ga=a==4?.34:.55,gb=b==4?.34:.55; vec3 xa=mix(vec3(1.),ca/Ma,dk*ga),xb=mix(vec3(1.),cb/Mb,dk*gb); vec3 col=mix(tb*xb,ta*xa,m); vec3 dn=mix(nb,na,m)*vec3(1.,1.,1.);
   if(uSatOn>.5&&dist>300.){ float sw=smoothstep(300.,2600.,dist)*(1.-on)*(1.-sn*.9); col=mix(col,sg,sw*(uWinter>.5?.8:1.)); }
+  if(sf<.5&&rd.w>.5&&uFar<.5){ float hw=rd.z-rd.x, fr=fwidth(rd.x); float ln=smoothstep(.075+fr,.05,abs(rd.x+.42))*step(2.7,hw)*step(rd.x,0.)*(1.-smoothstep(.5,.85,n2(vW.xz*1.9)))*(1.-smoothstep(60.,130.,dist))*(1.-sn); col=mix(col,vec3(.50,.49,.45),ln*.8); dn.xy*=mix(1.,.45,on); } // painted edge, smoother tar
   float hgt=mix(nb.z,na.z,m); gRough=mix(.93,.78,on*(sf<.5?1.:0.)); if((m>.5?a:b)==5) gRough=.62;
   // rain: darker, glossier, puddles in the ruts and hollows
   float wet=uWet; if(wet>0.){ float pud=smoothstep(.56,.70,n2(vW.xz*.55)*.6+(1.-hgt)*.35+rut*.32)*on*wet; col*=mix(1.,.58,wet*(1.-sn)); gRough=mix(gRough,.42,wet*.7); gRough=mix(gRough,.05,pud); dn.xy*=1.-pud*.95; col=mix(col,col*.55,pud); }
-  float str=(1.-smoothstep(6.,160.,dist))*1.15; vec3 T=normalize(vec3(1.,0.,0.)-Ng*Ng.x), Bt=cross(T,Ng)*-1.; if(side&&(m>.5?a:b)==1){ T=an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.); Bt=vec3(0.,-1.,0.); } gN=normalize(Ng+(T*dn.x+Bt*dn.y)*str); gAO*=mix(1.,.72+.36*hgt,dk);
+  float str=(1.-smoothstep(5.,110.,dist))*.72; vec3 T=normalize(vec3(1.,0.,0.)-Ng*Ng.x), Bt=cross(T,Ng)*-1.; if(side&&(m>.5?a:b)==1){ T=an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.); Bt=vec3(0.,-1.,0.); } gN=normalize(Ng+(T*dn.x+Bt*dn.y)*str); gAO*=mix(1.,.72+.36*hgt,dk);
   return col; }
 `;
 
@@ -78,10 +80,10 @@ export class Terrain {
   async load(satUrl, renderer) {
     const Q = this.Q, F = this.f, aniso = Math.min(Q.aniso, renderer.capabilities.getMaxAnisotropy()); const [tC, tN, means] = await layerArrays(Q.tex, aniso);
     const sat = await new THREE.TextureLoader().loadAsync(satUrl); sat.colorSpace = THREE.SRGBColorSpace; sat.flipY = false; sat.anisotropy = 4;
-    const far = F.pack.far, sun = skyU.uSunDir.value; await new Promise((r) => setTimeout(r)); this.lm = lightMap(F.h, 1025, 16, sun, far, 513, 192); const nrm = dataTex(this.lm, 1025, THREE.RGBAFormat); await new Promise((r) => setTimeout(r));
+    const far = F.pack.far, sun = skyU.uSunDir.value; await new Promise((r) => setTimeout(r)); this.lm = lightMap(F.h, 1025, 16, sun, far, 513, 192); const nrm = dataTex(this.lm, 1025, THREE.RGBAFormat); skyU.uSunMap.value = nrm; await new Promise((r) => setTimeout(r));
     const fnrm = dataTex(lightMap(far, 513, 192, sun), 513, THREE.RGBAFormat);
     const u = { tC: { value: tC }, tN: { value: tN }, uMean: { value: means }, uSnowLine: { value: F.snowLine }, uWinter: { value: F.season === 'winter' ? 1 : 0 }, uWet: { value: F.season === 'monsoon' ? 1 : 0 } };
-    this.mat = this.material({ ...u, tSat: { value: sat }, tNrm: { value: nrm }, tRoad: { value: roadTex(F, Q.road) }, tCov: { value: coverTex(F.pack.cover, 1024) }, uFar: { value: 0 }, uSize: { value: SIZE }, uSatOn: { value: 1 } });
+    const pt = Array.from({ length: 8 }, () => new THREE.Vector4()), pd = Array.from({ length: 8 }, () => new THREE.Vector2(1, 0)); u.uPort = { value: pt }; u.uPortD = { value: pd }; this.port = [pt, pd]; this.mat = this.material({ ...u, tSat: { value: sat }, tNrm: { value: nrm }, tRoad: { value: roadTex(F, Q.road) }, tCov: { value: coverTex(F.pack.cover, 1024) }, uFar: { value: 0 }, uSize: { value: SIZE }, uSatOn: { value: 1 } });
     this.farMat = this.material({ ...u, tSat: { value: sat }, tNrm: { value: fnrm }, tRoad: this.mat.U.tRoad, tCov: { value: coverTex(F.pack.farCover, 512) }, uFar: { value: 1 }, uSize: { value: 98304 }, uSatOn: { value: 0 } });
     // shared index with skirts
     const ix = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * M + i; (i + j) & 1 ? ix.push(a, a + M, a + 1, a + 1, a + M, a + M + 1) : ix.push(a, a + M, a + M + 1, a, a + M + 1, a + 1); }
@@ -89,7 +91,7 @@ export class Terrain {
     this.index = new THREE.BufferAttribute(new Uint16Array(ix), 1); this.farMesh();
   }
   material(U) {
-    const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 }); m.U = U;
+    const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 }); m.U = U; m.defines = { ...m.defines, OWN_SUN: '' };
     airy(m, (s) => { Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aRd; varying vec3 vW; varying vec3 vNr; varying vec4 vRd;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz; vNr=normal; vRd=aRd;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG).replace('#include <map_fragment>', 'diffuseColor.rgb=ground(cameraPosition-vW);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRough;').replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
@@ -117,5 +119,5 @@ export class Terrain {
     if (this.nodes.size > 900 && this.tick % 60 === 0) for (const n of this.nodes.values()) if (n.mesh && !show.has(n) && n.used < this.tick - 240) { this.group.remove(n.mesh); n.mesh.geometry.dispose(); this.nodes.delete(n.k); }
     this.missing = miss; return miss;
   }
-  dispose() { this.dead = true; }
+  dispose() { this.dead = true; skyU.uSunMap.value = skyU.white.value; }
 }

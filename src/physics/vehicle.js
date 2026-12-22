@@ -24,10 +24,10 @@ export class Vehicle {
     this.wh = [0, 1, 2, 3].map((i) => ({ ax: i >> 1, sd: i & 1 ? 1 : -1, w: 0, rot: 0, zx: 0, zy: 0, N: 0, st: 0, id: 0, slip: 0, slipA: 0, wet: 0, cx: 0, cy: 0, cz: 0, dig: 0, tq: 0 }));
     this.in = { throttle: 0, brake: 0, clutch: 0, steer: 0, hand: 0 }; this.rev = 0; this.reset(0, 0, 0);
     this.ign = true; this.gear = 1; this.mode = '2H'; this.assist = 'manual'; this.tc = true; this.cranking = 0; this.colliders = null; this.other = null; this.winch = null;
-    this.ev = []; this.hill = 0; this.air = 1; this.thr = 0; this.drown = 0; this.auto = { t: 0, target: 1, cl: 0 }; this.acc = 0; this.load = 0; this.scrape = 0; this.odo = 0; this.fuel = 40;
+    this.ev = []; this.hill = 0; this.air = 1; this.thr = 0; this.drown = 0; this.auto = { t: 0, target: 1, cl: 0 }; this.acc = 0; this.load = 0; this.scrape = 0; this.odo = 0; this.fuel = 40; this.clutchT = 60; this.brakeT = 60; this.psi = 29; this.snorkel = true;
   }
   reset(x, z, yaw) {
-    const y = this.f.height(x, z) + SPEC.R - SPEC.hub + .12, F = this.f.R; this.p = [x, Math.max(y, F.deck + .9), z]; this.v.fill(0); this.w.fill(0);
+    const y = this.f.height(x, z) + SPEC.R - SPEC.hub + .12, F = this.f.R; this.p = [x, F.tn && F.d > F.hw ? F.deck + .9 : Math.max(y, F.deck + .9), z]; this.v.fill(0); this.w.fill(0);
     const h = .8, s = Math.sin(yaw), c = Math.cos(yaw), gy = (a, b) => this.f.ground(x + a, z + b, this.p[1]); // settle on the slope
     const f = [-s * 1.3, -c * 1.3], r = [c * .7, -s * .7], pf = Math.atan2(gy(f[0], f[1]) - gy(-f[0], -f[1]), 2.6), pr = Math.atan2(gy(r[0], r[1]) - gy(-r[0], -r[1]), 1.4);
     const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
@@ -108,7 +108,7 @@ export class Vehicle {
         }
         W.N = 0; W.wet = 0;
         if (N > 0) {
-          cx /= N; cy /= N; cz /= N; const gx = X + cx, gz = Z + cz, gy = Y + cy, id = f.groundId(gx, gz, Y), g = f.grip(id); W.id = id; W.cx = gx; W.cy = gy; W.cz = gz;
+          cx /= N; cy /= N; cz /= N; const gx = X + cx, gz = Z + cz, gy = Y + cy, id = f.groundId(gx, gz, Y), g0 = f.grip(id), soft = (29 - this.psi) / 13, hard = id === 0 || id === 9, km = hard ? 1 - soft * .05 : 1 + soft * .11, g = soft ? [g0[0] * km, g0[1] * km, g0[2] * (1 + soft * (hard ? .5 : -.12)), g0[3] * (1 - soft * .3), g0[4]] : g0; W.id = id; W.cx = gx; W.cy = gy; W.cz = gz;
           const lat = (f.ground(gx + Lx * .1, gz + Lz * .1, Y) - f.ground(gx - Lx * .1, gz - Lz * .1, Y)) / .2 - Ly / Math.max(.3, Math.hypot(Lx, Lz)), l2 = clamp(lat, -1.2, 1.2); let nl = Math.hypot(nx, ny, nz); nx = nx / nl - Lx * l2; ny = ny / nl - Ly * l2; nz = nz / nl - Lz * l2; nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
           const ex = ox + cx, ey = oy + cy, ez = oz + cz, au = A.yd + W.sd * S.track / 2 * A.ad; // velocity of the contact patch
           const vx = v[0] + w[1] * ez - w[2] * ey + ux * au, vy = v[1] + w[2] * ex - w[0] * ez + uy * au, vz = v[2] + w[0] * ey - w[1] * ex + uz * au, vn = vx * nx + vy * ny + vz * nz;
@@ -147,7 +147,7 @@ export class Vehicle {
     // air, water
     { const s = Math.hypot(v[0], v[1], v[2]), k = .5 * 1.2 * this.air * 1.13 * s; fx -= v[0] * k; fy -= v[1] * k; fz -= v[2] * k; }
     this.depth = maxDepth; if (maxDepth > .12) { const s = Math.hypot(v[0], v[2]), k = 480 * Math.min(1.1, maxDepth) * s; fx -= v[0] * k; fz -= v[2] * k; if (maxDepth > .4) fy += (maxDepth - .4) * 14000 - v[1] * 1500; }
-    if (maxDepth > .92 && this.ign) { this.drown += dt; if (this.drown > 1.2) { this.stop(); this.ev.push('hydro'); } }
+    if (maxDepth > (this.snorkel ? 1.15 : .78) && this.ign) { this.drown += dt; if (this.drown > 1.2) { this.stop(); this.ev.push('hydro'); } }
     if (this.winch) { const W = this.winch, dx = W.x - p[0], dy = W.y - p[1], dz = W.z - p[2], L = Math.hypot(dx, dy, dz) || 1; if (W.on) W.len = Math.max(1.5, Math.min(W.len, L + .05) - .22 * dt); if (L > W.len) { const nx = dx / L, ny = dy / L, nz = dz / L, F = clamp((L - W.len) * 60000 - (v[0] * nx + v[1] * ny + v[2] * nz) * 5000, 0, 26000); fx += nx * F; fy += ny * F; fz += nz * F; addT(0, -.12, -1.9, nx * F, ny * F, nz * F); W.T = F; } else W.T = 0; }
     // integrate the body
     const im = 1 / this.mass, is = 1 / this.ms; v[0] += ((Fw0 + fx) * im + ux * Fu * is - ux * uy * -0) * dt; v[1] += ((Fw1 + fy) * im + uy * Fu * is - G) * dt; v[2] += ((Fw2 + fz) * im + uz * Fu * is) * dt;
@@ -173,14 +173,14 @@ export class Vehicle {
     const S = SPEC, wh = this.wh, Iw = 1.15, Ie = .16; let we = this.we, rpm = we * 30 / Math.PI;
     // engine
     this.air = Math.exp(-this.p[1] / 8800); const fr = we > 1 ? 11 + rpm * .0044 : 0; let T = -fr;
-    if (this.cranking > 0) { this.cranking -= dt; T += we < 27 ? 60 : 0; if (this.cranking < .35 && we > 18) { this.ign = true; this.cranking = 0; this.drown = 0; we = Math.max(we, 60); this.ev.push('fire'); } }
+    if (this.cranking > 0) { this.cranking -= dt; T += we < 27 ? 60 : 0; if (this.cranking < .35 && we > 18) { this.ign = true; this.cranking = 0; this.drown = 0; we = Math.max(we, 85); rpm = we * 30 / Math.PI; this.ev.push('fire'); } }
     if (this.ign) { let th = this.assist !== 'manual' && this.auto.t > 0 ? 0 : 1 - Math.pow(1 - clamp(I.throttle, 0, 1), 1 + 2.6 * Math.max(0, 1 - rpm / 5600)); const cut = rpm > S.cut; if (cut) th = 0; else th = Math.max(th, clamp((S.idle + 60 - rpm) * .0042 + .075, 0, .42)); this.thr += (th - this.thr) * Math.min(1, dt * 14); T += this.thr * (curve(rpm) * this.air + fr); this.load = cut ? 0 : this.thr; if (rpm < 330 && this.cranking <= 0) { this.ign = false; this.ev.push('stall'); } this.fuel = Math.max(0, this.fuel - this.thr * we * dt * 7e-7 * 1.1); } else { this.thr = this.load = 0; }
     we = Math.max(0, we + T / Ie * dt);
     // tyre torque and free wheels
     for (const w of wh) w.w += w.tq / Iw * dt;
-    const k = S.gears[this.gear] * S.xfer[this.mode] * S.final, four = this.mode !== '2H', cap = 235 * (clutch < .28 ? 1 : clutch > .72 ? 0 : 1 - (clutch - .28) / .44) * dt; let J0 = 0; this.jc = 0;
+    const k = S.gears[this.gear] * S.xfer[this.mode] * S.final, four = this.mode !== '2H', cap = 235 * (clutch < .28 ? 1 : clutch > .72 ? 0 : 1 - (clutch - .28) / .44) * dt * (1 - clamp((this.clutchT - 260) / 260, 0, .55)); let J0 = 0; this.jc = 0;
     // brakes: discs front, drums rear, ABS above walking pace; handbrake on the rear; brake LSD across each axle in 4WD
-    const B = wh.map((w, i) => { let t = brake * (i < 2 ? 1750 : 950); if (brake > .1 && Math.abs(sp) > 2.2 && Math.abs(w.w * S.R) < Math.abs(sp) * .78) t *= .15; if (i > 1) t += I.hand * 1500; return t + (w.rr || 0); });
+    const fade = 1 - clamp((this.brakeT - 340) / 420, 0, .6); const B = wh.map((w, i) => { let t = brake * (i < 2 ? 1750 : 950) * fade; if (brake > .1 && Math.abs(sp) > 2.2 && Math.abs(w.w * S.R) < Math.abs(sp) * .78) t *= .15; if (i > 1) t += I.hand * 1500; return t + (w.rr || 0); });
     if (four && this.tc && !brake) for (let a = 0; a < 4; a += 2) { const d = Math.abs(wh[a].w) - Math.abs(wh[a + 1].w), t = clamp((Math.abs(d) - 2.2) * 120, 0, 750); if (t > 0) B[d > 0 ? a : a + 1] += t; }
     const left = B.map((t) => t * dt / Iw);
     for (let it = 0; it < 4; it++) {
@@ -188,6 +188,7 @@ export class Vehicle {
       if (four) { const d = (wh[0].w + wh[1].w - wh[2].w - wh[3].w) / 2, j = d / 2; wh[0].w -= j; wh[1].w -= j; wh[2].w += j; wh[3].w += j; }
       for (let i = 0; i < 4; i++) { const W = wh[i], s = Math.min(left[i], Math.abs(W.w)); W.w -= Math.sign(W.w) * s; left[i] -= s; }
     }
+    { const wi = k ? k * (four ? (wh[0].w + wh[1].w + wh[2].w + wh[3].w) / 4 : (wh[2].w + wh[3].w) / 2) : we; this.clutchT += (Math.abs(we - wi) * Math.abs(J0) / 1500) - (this.clutchT - 60) * dt / 70; let P = 0; if (brake > 0) for (let i = 0; i < 4; i++) P += brake * (i < 2 ? 1750 : 950) * fade * Math.abs(wh[i].w); this.brakeT += (Math.min(P, 160000) / 9000 - (this.brakeT - 60) * (1 + Math.abs(sp) * .12) / 170) * dt; }
     this.jc = J0 / dt; this.we = Math.max(0, we); for (const w of wh) w.rot = (w.rot + w.w * dt) % 6.283185307;
   }
   /** Compact state for the network. */
