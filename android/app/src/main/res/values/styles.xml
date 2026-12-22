@@ -1,0 +1,10 @@
+<resources>
+    <color name="bro">#F5B800</color>
+    <color name="tar">#14181A</color>
+    <style name="Pahadi" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/tar</item>
+        <item name="android:statusBarColor">@color/tar</item>
+        <item name="android:navigationBarColor">@color/tar</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

@@ -174,7 +174,7 @@ export class Vehicle {
     // engine
     this.air = Math.exp(-this.p[1] / 8800); const fr = we > 1 ? 11 + rpm * .0044 : 0; let T = -fr;
     if (this.cranking > 0) { this.cranking -= dt; T += we < 27 ? 60 : 0; if (this.cranking < .35 && we > 18) { this.ign = true; this.cranking = 0; this.drown = 0; we = Math.max(we, 60); this.ev.push('fire'); } }
-    if (this.ign) { let th = this.assist !== 'manual' && this.auto.t > 0 ? 0 : I.throttle; const cut = rpm > S.cut; if (cut) th = 0; else th = Math.max(th, clamp((S.idle + 60 - rpm) * .0042 + .075, 0, .42)); this.thr += (th - this.thr) * Math.min(1, dt * 14); T += this.thr * (curve(rpm) * this.air + fr); this.load = cut ? 0 : this.thr; if (rpm < 330 && this.cranking <= 0) { this.ign = false; this.ev.push('stall'); } this.fuel = Math.max(0, this.fuel - this.thr * we * dt * 7e-7 * 1.1); } else { this.thr = this.load = 0; }
+    if (this.ign) { let th = this.assist !== 'manual' && this.auto.t > 0 ? 0 : 1 - Math.pow(1 - clamp(I.throttle, 0, 1), 1 + 2.6 * Math.max(0, 1 - rpm / 5600)); const cut = rpm > S.cut; if (cut) th = 0; else th = Math.max(th, clamp((S.idle + 60 - rpm) * .0042 + .075, 0, .42)); this.thr += (th - this.thr) * Math.min(1, dt * 14); T += this.thr * (curve(rpm) * this.air + fr); this.load = cut ? 0 : this.thr; if (rpm < 330 && this.cranking <= 0) { this.ign = false; this.ev.push('stall'); } this.fuel = Math.max(0, this.fuel - this.thr * we * dt * 7e-7 * 1.1); } else { this.thr = this.load = 0; }
     we = Math.max(0, we + T / Ie * dt);
     // tyre torque and free wheels
     for (const w of wh) w.w += w.tq / Iw * dt;

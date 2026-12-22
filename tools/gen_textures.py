@@ -30,15 +30,21 @@ for k in range(26000):
     x,y=rng.random(2)*N; a=rng.normal(-1.57,.75); L=rng.uniform(14,40); t=np.linspace(0,1,int(L)); px=(x+np.cos(a)*t*L+rng.normal(0,5)*t*t).astype(int)%N; py=(y+np.sin(a)*t*L).astype(int)%N; z=.25+.75*t*rng.uniform(.5,1)
     dry=rng.random()<.3; q=np.array((.46,.42,.22) if dry else (.24+rng.random()*.1,.36+rng.random()*.12,.12)); m=z>h[py,px]; h[py[m],px[m]]=z[m]; c[py[m],px[m]]=q*(.55+.6*z[m])[:,None]; px=(px+1)%N; h[py[m],px[m]]=z[m]*.9; c[py[m],px[m]]=q*(.5+.5*z[m])[:,None]
 save('grass',c,gf(h,.7,mode='wrap'),3)
-# rock: layered, fractured
-w=sp(2.6); r1=1-np.abs(sp(2.3,2,200)); y=np.mgrid[:N,:N][0]; strat=np.sin((y/N*9*2*np.pi)+w*1.6); f1,f2,i=cells(60,5); cr=np.clip((f2-f1)*7,0,1); f1b,f2b,_=cells(420,6); cr2=np.clip((f2b-f1b)*6,0,1)
-h=r1*.5+strat*.22+cr*1.1+cr2*.35+sp(1.6,30)*.12+np.random.default_rng(3).random(60)[i]*.9; t=n01(sp(2)*.5+strat*.4+h*.3); c=col((.33,.30,.27),(.60,.55,.49),t)*(.72+.28*cr*cr2)[...,None]; li=n01(sp(2.4,3))>.72; c[li]=c[li]*.8+np.array((.40,.40,.26))*.2; save('rock',c,h,5)
+# rock: broken slabs, no outlines. Facets are tilted planes cut by a warped cell grid; the hard edges come from the light.
+def facets(n,seed,tilt):
+    f1,f2,i=cells(n,seed); r=np.random.default_rng(seed+9); yy,xx=np.mgrid[:N,:N]; p=np.random.default_rng(seed).random((n,2))*N
+    dy=(yy-p[i,0]+N/2)%N-N/2; dx=(xx-p[i,1]+N/2)%N-N/2; s=N/np.sqrt(n); return (dx*r.normal(0,tilt,n)[i]+dy*r.normal(0,tilt,n)[i])/s+r.random(n)[i]*.8, r.random(n)[i]
+def warp(x,am,seed): 
+    from scipy.ndimage import map_coordinates as mc
+    yy,xx=np.mgrid[:N,:N]; return mc(x,[yy+sp(2.6,2,90,seed)*am,xx+sp(2.6,2,90,seed+1)*am],order=1,mode='wrap')
+a1,i1=facets(46,5,.55); a2,i2=facets(330,6,.45); a3,i3=facets(2100,8,.4); a1,i1,a2,i2,a3,i3=[warp(q,am,k) for q,am,k in((a1,22,41),(i1,22,41),(a2,9,43),(i2,9,43),(a3,4,45),(i3,4,45))]
+h=a1*.9+a2*.42+a3*.16+sp(2.1,2,300)*.16+sp(1.3,60)*.03; h=gf(h,.8,mode='wrap'); big=n01(sp(2.8,1,14)); t=np.clip(.45+(i1-.5)*.22+(i2-.5)*.22+(i3-.5)*.16+(big-.5)*.5+sp(1.2,40)*.05,0,1); c=col((.36,.335,.305),(.60,.56,.505),t); li=np.clip((n01(sp(2.3,3))-.62)*5,0,1)[...,None]; c=c*(1-li*.25)+np.array((.42,.42,.30))*li*.25; save('rock',c,h,4.2)
 # gravel / scree
 h,i=stones([(260,1.),(900,.72),(3200,.45)],11); base=n01(sp(1.4,20))*.18; c=col((.40,.37,.33),(.64,.60,.55),i)*(.55+.6*h)[...,None]; c=np.where((h>.06)[...,None],c,col((.36,.32,.27),(.48,.43,.36),n01(sp(1.6,8)))); c*=(1+.07*sp(.8,60))[...,None]; save('gravel',c,np.maximum(h,base),4)
 # packed dirt with bedded stones
 h,i=stones([(420,.7),(2600,.36)],23); g=n01(sp(2.2,3)); gg=sp(1.2,40); base=.42+.2*g+.035*gg; hh=np.maximum(base,h*.95); c=col((.37,.28,.20),(.53,.42,.31),g)*(1+.06*gg)[...,None]; s=h*.95>base; c[s]=(col((.42,.38,.33),(.62,.57,.5),i)*(.6+.55*h)[...,None])[s]; save('dirt',c,hh,3.4)
 # old tar: aggregate, patches, cracks
-h,i=stones([(9000,.5),(16000,.38)],31); f1,f2,_=cells(26,9); wob=sp(2.2,3)*.05; ck=np.clip((f2-f1+wob*0)*26,0,1); ck=np.maximum(ck,(n01(sp(2,2,30))>.42)*1.); p=n01(sp(2.6,1,20)); c=col((.17,.17,.175),(.30,.295,.285),i*.6+p*.4)*(.75+.5*h)[...,None]*(.45+.55*ck)[...,None]; save('tar',c,h*.4+ck*.5,1.6)
+h,i=stones([(9000,.5),(16000,.38)],31); f1,f2,_=cells(26,9); wob=sp(2.2,3)*.05; ck=np.clip((f2-f1+wob*0)*26,0,1); ck=np.maximum(ck,(n01(sp(2,2,30))>.42)*1.); p=n01(sp(2.6,1,20)); c=col((.25,.248,.245),(.40,.392,.375),i*.6+p*.4)*(.75+.5*h)[...,None]*(.45+.55*ck)[...,None]; save('tar',c,h*.4+ck*.5,1.6)
 # snow
 g=sp(2.7,2); d=sp(1.2,60); h=g*.3+d*.05; c=col((.80,.84,.90),(.95,.965,.985),n01(g+d*.3)); save('snow',c,h,2)
 # forest floor: needles and twigs

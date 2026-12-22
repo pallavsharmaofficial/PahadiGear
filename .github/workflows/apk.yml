@@ -1,0 +1,33 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'tools/**', 'test/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build
+      - run: mkdir -p android/app/src/main/assets && cp -r dist android/app/src/main/assets/game
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle assembleRelease --no-daemon -PversionCode=${{ github.run_number }}
+        working-directory: android
+      # Updated in place, never deleted, so the download link does not break mid-build.
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk pahadigear.apk
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "PahadiGear" --notes "Latest build"
+          gh release upload latest pahadigear.apk --clobber
+          gh release edit latest --title "PahadiGear 1.0.${{ github.run_number }}" --notes "Download pahadigear.apk on the phone and open it. Allow installing from this source when asked. New builds install over old ones. Solo driving works offline; driving with a friend needs internet."

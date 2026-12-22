@@ -17,7 +17,7 @@ export class Input {
     const gp = [...(navigator.getGamepads?.() || [])].find((g) => g && g.connected && g.axes.length >= 2);
     if (gp) { const x = gp.axes[0], ax = Math.abs(x) < .06 ? 0 : (x - Math.sign(x) * .06) / .94, b = (i) => gp.buttons[i]?.value || 0; if (ax || b(7) || b(6) || this.padUsed) { this.padUsed = true; if (!st) { st = Math.sign(ax) * Math.abs(ax) ** 1.5; direct = true; } } th = Math.max(th, b(7)); br = Math.max(br, b(6)); cl = Math.max(cl, b(4)); hb = Math.max(hb, b(0)); const ed = (i, a) => { const p = b(i) > .5; if (p && !this.pb[i]) this.act(a); this.pb[i] = p; }; ed(5, 'up'); ed(2, 'down'); ed(3, 'camera'); ed(1, 'horn'); ed(8, 'reset'); ed(9, 'pause'); ed(12, 'mode'); ed(13, 'ignition'); ed(14, 'lights'); ed(15, 'winch'); }
     const T = this.t; if (T.throttle > th) th = T.throttle; if (T.brake > br) br = T.brake; if (T.clutch > cl) cl = T.clutch;
-    r('throttle', th, 2.6, 6); r('brake', br, 3.2, 8); r('clutch', cl, 9, th > .1 ? 1.5 : 2.4); // letting the pedal up takes a moment, as a foot would
+    r('throttle', th, 2.6, 6); r('brake', br, 3.2, 8); r('clutch', cl, 9, o.clutch < .74 && o.clutch > .26 && Math.abs(speed) < 4 ? .5 : 3); // letting the pedal up takes a moment, as a foot would
     if (this.tilt !== null) o.steer += (this.tilt - o.steer) * Math.min(1, dt * 12); else if (T.steer || this.held) o.steer = T.steer * Math.abs(T.steer) ** .25; else { const lim = direct ? 1 : 1 / (1 + Math.max(0, Math.abs(speed) - 3) * .085); r('steer', st * lim, st > 0 && o.steer >= 0 ? 1.9 : 3.6, st < 0 && o.steer <= 0 ? 1.9 : 3.6); }
     o.hand = Math.max(hb, handLatch ? 1 : 0); this.wheelBack?.(dt); return o;
   }

@@ -38,6 +38,7 @@ function csr(n, add) { // two-pass bucket index
 }
 const cellRange = (a, b, r) => [Math.max(0, Math.floor((Math.min(a, b) - r + HALF) / CELL)), Math.min(NC - 1, Math.floor((Math.max(a, b) + r + HALF) / CELL))];
 
+const CD = new Float64Array(24), CY = new Float64Array(24);
 export class Field {
   /** env: { season: 'summer'|'monsoon'|'winter' } */
   constructor(pack, env = {}) {
@@ -49,6 +50,7 @@ export class Field {
       const p = r.p, br = new Set(r.b || []), n = p.length / 3, K = new Float32Array(n); // hairpins are cut wider, as they are in the hills
       for (let i = 1; i < n - 1; i++) { const a = i * 3, ux = p[a] - p[a - 3], uz = p[a + 2] - p[a - 1], vx = p[a + 3] - p[a], vz = p[a + 5] - p[a + 2]; K[i] = Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz)) / (Math.hypot(ux, uz) + Math.hypot(vx, vz)) * 20; }
       const wide = (k) => { let m = 0; for (let j = -3; j <= 4; j++) m = Math.max(m, (K[k + j] || 0) * (1 - Math.abs(j - .5) * .2)); return Math.min(3.2, Math.max(0, m - .03) * 14); };
+      if (!r.flat) { r.flat = 1; const o = p.slice(); for (let i = 1; i < n - 1; i++) { const q = wide(i); if (q < 1 || br.has(i) || wide(i - 1) > q || wide(i + 1) >= q) continue; for (const dir of [-1, 1]) { let d = 0; for (let j = i; j >= 0 && j < n && d < 14; j += dir) { if (j !== i) d += Math.hypot(o[j * 3] - o[(j - dir) * 3], o[j * 3 + 2] - o[(j - dir) * 3 + 2]) / 10; if (br.has(j)) break; p[j * 3 + 1] += (o[i * 3 + 1] - p[j * 3 + 1]) * (1 - smooth(2, 14, d)); } } } } // the turn itself is a level pad
       for (let i = 0; i + 5 < p.length; i += 3) { const k = i / 3; S.push(p[i] / 10, p[i + 1] / 10, p[i + 2] / 10, p[i + 3] / 10, p[i + 4] / 10, p[i + 5] / 10, r.w / 2 + wide(k), r.s, br.has(k) && br.has(k + 1) ? 1 : 0, ri); }
     });
     this.S = new Float32Array(S); this.nS = S.length / 10;
@@ -90,13 +92,14 @@ export class Field {
     // roads: cut into the hill above, bank up below
     const S = this.S, a = this.ri.s[c], e = this.ri.s[c + 1];
     if (e > a) {
-      let U = 1e9, L = -1e9, bd = 1e9, bi = -1, bt = 0, by = 0; const it = this.ri.it;
+      let U = 1e9, L = -1e9, bd = 1e9, bi = -1, bt = 0, by = 0, nc = 0; const it = this.ri.it;
       for (let k = a; k < e; k++) {
         const i = it[k], o = i * 10, dx = S[o + 3] - S[o], dz = S[o + 5] - S[o + 2]; let t = ((x - S[o]) * dx + (z - S[o + 2]) * dz) / (dx * dx + dz * dz + 1e-6); t = t < 0 ? 0 : t > 1 ? 1 : t;
         const px = x - S[o] - dx * t, pz = z - S[o + 2] - dz * t, d2 = px * px + pz * pz; if (d2 > REACH * REACH) continue; const d = Math.sqrt(d2) - S[o + 6], y = S[o + 1] + (S[o + 4] - S[o + 1]) * t;
         if (S[o + 8]) { if (d < .35 && y > R.deck) R.deck = y; if (d < 0) { R.b = 1; } continue; }
-        if (d < bd) { bd = d; bi = i; bt = t; by = y; } const e1 = d > .7 ? d - .7 : 0, fade = d > 30 ? (d - 30) * 4 : 0, u = y + e1 * 1.25 + fade, l = y - e1 * .8 - fade; if (u < U) U = u; if (l > L) L = l;
+        if (d < .6 && nc < 24) { CD[nc] = d; CY[nc++] = y; } if (d < bd) { bd = d; bi = i; bt = t; by = y; } const e1 = d > .7 ? d - .7 : 0, fade = d > 30 ? (d - 30) * 4 : 0, u = y + e1 * 1.25 + fade, l = y - e1 * .8 - fade; if (u < U) U = u; if (l > L) L = l;
       }
+      if (nc > 1) { let a = 0, b = 0; for (let k = 0; k < nc; k++) if (Math.abs(CY[k] - by) < 2.6) { const w = (.6 - CD[k]) ** 2; a += w; b += w * CY[k]; } if (a > 1e-6) by = b / a; } // inside a bend the two legs melt together
       if (bi >= 0) {
         const o = bi * 10, hw = S[o + 6], sf = S[o + 7], w = bd > 0 ? smooth(.2, 6, bd) : 0; R.d = bd + hw; R.hw = hw; R.s = sf; R.y = by; R.i = bi;
         if (L > U) { const e1 = bd > .7 ? bd - .7 : 0; U = by + e1 * 1.25; L = by - e1 * .8; }

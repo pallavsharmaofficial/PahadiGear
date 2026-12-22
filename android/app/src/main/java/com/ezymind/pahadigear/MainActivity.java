@@ -1,0 +1,127 @@
+package com.ezymind.pahadigear;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import java.io.IOException;
+import java.util.Collections;
+import java.util.Locale;
+
+/** The whole game ships inside the APK. It is served to the WebView from a private https origin, so solo driving works offline. */
+public class MainActivity extends Activity {
+    static final String HOST = "appassets.androidplatform.net";
+    private WebView web;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= 28) getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        open();
+    }
+
+    private void open() {
+        web = new WebView(this);
+        web.setBackgroundColor(0xFF14181A);
+        setContentView(web);
+        WebSettings ws = web.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setMediaPlaybackRequiresUserGesture(false);
+        ws.setAllowFileAccess(false);
+        ws.setAllowContentAccess(false);
+        ws.setTextZoom(100);
+        web.addJavascriptInterface(new Bridge(), "PahadiAndroid");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (!HOST.equals(u.getHost())) return null;
+                String p = u.getPath() == null || u.getPath().equals("/") ? "/index.html" : u.getPath();
+                try {
+                    return new WebResourceResponse(mime(p), null, 200, "OK", Collections.singletonMap("Cache-Control", "no-cache"), getAssets().open("game" + p));
+                } catch (IOException e) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", Collections.<String, String>emptyMap(), new java.io.ByteArrayInputStream(new byte[0]));
+                }
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (HOST.equals(r.getUrl().getHost())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception ignored) {}
+                return true;
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { // low memory: start again instead of crashing
+                v.destroy();
+                open();
+                return true;
+            }
+        });
+        web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    private static String mime(String p) {
+        String e = p.substring(p.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        switch (e) {
+            case "html": return "text/html";
+            case "js": return "text/javascript";
+            case "css": return "text/css";
+            case "json": case "webmanifest": return "application/json";
+            case "jpg": return "image/jpeg";
+            case "png": return "image/png";
+            case "woff2": return "font/woff2";
+            default: return "application/octet-stream";
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (!focus) return;
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) {
+                c.hide(WindowInsets.Type.systemBars());
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+
+    @Override protected void onPause() { super.onPause(); web.onPause(); }
+
+    @Override protected void onResume() { super.onResume(); web.onResume(); }
+
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("window.__back?window.__back():false", handled -> { if (!"true".equals(handled)) finish(); });
+    }
+
+    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+
+    private class Bridge {
+        @JavascriptInterface
+        public void share(String text) {
+            runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)));
+        }
+    }
+}

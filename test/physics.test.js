@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { loadMap } from '../src/world/load-node.js'; import { Field } from '../src/world/field.js'; import { Vehicle } from '../src/physics/vehicle.js'; import { Driver, pathFrom } from '../src/physics/driver.js';
+const f = new Field(await loadMap('rohtang')), route = f.meta.routes[0], P = pathFrom(f, route);
+const flat = () => { const v = new Vehicle(f); const i = 12, a = P[i], b = P[i + 1]; v.reset(a.x, a.z, Math.atan2(-(b.x - a.x), -(b.z - a.z))); return v; };
+const run = (v, s, fn) => { for (let i = 0; i < s * 60; i++) { fn?.(i / 60); v.step(1 / 60); } };
+test('stands still on four wheels with the handbrake on', () => { const v = flat(); v.gear = 1; v.in.hand = 1; run(v, 3); const p = [...v.p]; run(v, 3); assert.ok(Math.hypot(v.p[0] - p[0], v.p[2] - p[2]) < .05); assert.equal(v.wh.filter((w) => w.N > 300).length, 4); assert.ok(v.rpm > 700 && v.rpm < 950, `idle ${v.rpm}`); });
+test('dropping the clutch without gas stalls the engine', () => { const v = flat(); v.assist = 'manual'; v.in.clutch = 1; v.in.brake = 1; run(v, 1); assert.ok(v.shift(3)); v.in.clutch = 0; run(v, 1.5); assert.ok(v.stalled); });
+test('gears grind and refuse without the clutch', () => { const v = flat(); v.assist = 'manual'; v.in.hand = 1; v.gear = 1; run(v, 1); v.in.clutch = 0; v.ev.length = 0; v.shift(2); assert.notEqual(v.gear, 2); assert.ok(v.ev.includes('grind')); });
+test('pulls away with gas and a slow clutch', () => { const v = flat(); v.assist = 'manual'; v.in.clutch = 1; run(v, .5); v.shift(2); run(v, 5, (t) => { v.in.throttle = .55; v.in.clutch = Math.max(0, 1 - t / 2.2); }); assert.ok(!v.stalled); assert.ok(v.speed > 2, `speed ${v.speed}`); });
+test('low range only engages at a standstill', () => { const v = flat(); v.setMode('4H'); v.v[0] = 8; v.step(1 / 60); v.setMode('4L'); assert.notEqual(v.mode, '4L'); });
+test('the AI can drive the first two kilometres of the Rohtang climb', () => { const v = flat(), d = new Driver(v, P, .75); let t = 0; while (t < 300 && (d.prog || 0) < 2000) { d.step(1 / 60); v.step(1 / 60); t += 1 / 60; } assert.ok(d.prog >= 2000, `got ${d.prog}`); assert.ok(!(d.respawns > 1)); });
