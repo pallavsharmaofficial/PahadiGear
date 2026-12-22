@@ -9,8 +9,8 @@ const base = { wheel: [.112, .775], clutch: [.752, .80], brake: [.838, .80], thr
 const mirror = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [k === 'info' ? v[0] : 1 - v[0], v[1]]]));
 export const PRESETS = {
   classic: { name: 'Wheel left, pedals right', steer: 'wheel', el: base, hide: ['up', 'down'] },
-  indian: { name: 'Like an Indian car: tilt to steer, left hand on gears', steer: 'tilt', el: { ...base, gate: [.122, .43], clutch: [.055, .80], handbrake: [.140, .72], mode: [.140, .86], ignition: [.215, .72], lights: [.215, .86], horn: [.700, .86], winch: [.700, .72], reset: [.700, .58], dr: [.12, .52], brake: [.825, .80], throttle: [.930, .80] }, hide: ['up', 'down', 'wheel'] },
-  arrows: { name: 'Arrow buttons and gear paddles', steer: 'arrows', el: { ...base, up: [.752, .40], down: [.660, .40] }, hide: ['gate'] },
+  indian: { name: 'Like an Indian car: tilt to steer, left hand on gears', steer: 'tilt', el: { ...base, gate: [.122, .43], clutch: [.055, .80], handbrake: [.140, .72], mode: [.140, .86], ignition: [.215, .72], lights: [.215, .86], horn: [.700, .86], winch: [.700, .72], reset: [.700, .58], dr: [.12, .52], brake: [.825, .80], throttle: [.930, .80], up: [.60, .30], down: [.60, .45] }, hide: ['up', 'down', 'wheel'] },
+  arrows: { name: 'Arrow buttons and gear paddles', steer: 'arrows', el: { ...base, up: [.705, .40], down: [.620, .40] }, hide: ['gate'] },
   lefty: { name: 'Left-handed (mirrored)', steer: 'wheel', el: { ...mirror(base), info: base.info, dash: base.dash }, hide: ['up', 'down'] },
 };
 export const fresh = (p = 'classic') => { const P = PRESETS[p], el = {}; for (const k in CTL) el[k] = { x: P.el[k][0], y: P.el[k][1], s: 1, o: 1, h: P.hide.includes(k) ? 1 : 0 }; return { preset: p, steer: P.steer, el }; };

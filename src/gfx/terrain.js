@@ -1,3 +1,4 @@
+import { image } from '../fetch.js';
 import * as THREE from 'three';
 import { airy, skyU } from './sky.js';
 import { hash } from '../world/field.js';
@@ -5,7 +6,7 @@ const N = 32, M = N + 1, HALF = 8192, SIZE = 16384, LAYERS = ['grass', 'rock', '
 
 async function layerArrays(res, aniso) {
   const cv = document.createElement('canvas'); cv.width = cv.height = res; const g = cv.getContext('2d', { willReadFrequently: true });
-  const load = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Could not load ' + u)); i.src = u; });
+  const load = (u) => image(u, { label: 'the ground pictures' });
   const out = []; let means;
   for (const k of ['c', 'n']) { const im = await Promise.all(LAYERS.map((l) => load(`./tex/${l}_${k}.jpg`))), d = new Uint8Array(res * res * 4 * LAYERS.length); const mm = [];
     im.forEach((i, n) => { g.drawImage(i, 0, 0, res, res); const p = g.getImageData(0, 0, res, res).data; d.set(p, n * res * res * 4); if (k === 'c') { const s = [0, 0, 0]; for (let q = 0; q < p.length; q += 64) for (let c = 0; c < 3; c++) s[c] += (p[q + c] / 255) ** 2.2; mm.push(new THREE.Vector3(...s.map((v) => v / (p.length / 64)))); } });
@@ -78,9 +79,9 @@ vec3 ground(vec3 toCam){
 export class Terrain {
   constructor(field, pool, Q, time) { this.f = field; this.pool = pool; this.Q = Q; this.time = time; this.group = new THREE.Group(); this.farGroup = new THREE.Group(); this.nodes = new Map(); this.vis = new Set(); }
   async load(satUrl, renderer) {
-    const Q = this.Q, F = this.f, aniso = Math.min(Q.aniso, renderer.capabilities.getMaxAnisotropy()); const [tC, tN, means] = await layerArrays(Q.tex, aniso);
-    const sat = await new THREE.TextureLoader().loadAsync(satUrl); sat.colorSpace = THREE.SRGBColorSpace; sat.flipY = false; sat.anisotropy = 4;
-    const far = F.pack.far, sun = skyU.uSunDir.value; await new Promise((r) => setTimeout(r)); this.lm = lightMap(F.h, 1025, 16, sun, far, 513, 192); const nrm = dataTex(this.lm, 1025, THREE.RGBAFormat); skyU.uSunMap.value = nrm; await new Promise((r) => setTimeout(r));
+    const Q = this.Q, F = this.f, aniso = Math.min(Q.aniso, renderer.capabilities.getMaxAnisotropy()); const [tC, tN, means] = await layerArrays(Q.tex, aniso); if (this.dead) return;
+    const sat = new THREE.Texture(this.satImg = await image(satUrl, { label: 'the satellite picture' })); sat.needsUpdate = true; if (this.dead) return; sat.colorSpace = THREE.SRGBColorSpace; sat.flipY = false; sat.anisotropy = 4;
+    const far = F.pack.far, sun = skyU.uSunDir.value; await new Promise((r) => setTimeout(r)); this.lm = lightMap(F.h, 1025, 16, sun, far, 513, 192); const nrm = dataTex(this.lm, 1025, THREE.RGBAFormat); skyU.uSunMap.value = this.sunTex = nrm; await new Promise((r) => setTimeout(r)); if (this.dead) return;
     const fnrm = dataTex(lightMap(far, 513, 192, sun), 513, THREE.RGBAFormat);
     const u = { tC: { value: tC }, tN: { value: tN }, uMean: { value: means }, uSnowLine: { value: F.snowLine }, uWinter: { value: F.season === 'winter' ? 1 : 0 }, uWet: { value: F.season === 'monsoon' ? 1 : 0 } };
     const pt = Array.from({ length: 8 }, () => new THREE.Vector4()), pd = Array.from({ length: 8 }, () => new THREE.Vector2(1, 0)); u.uPort = { value: pt }; u.uPortD = { value: pd }; this.port = [pt, pd]; this.mat = this.material({ ...u, tSat: { value: sat }, tNrm: { value: nrm }, tRoad: { value: roadTex(F, Q.road) }, tCov: { value: coverTex(F.pack.cover, 1024) }, uFar: { value: 0 }, uSize: { value: SIZE }, uSatOn: { value: 1 } });
@@ -119,5 +120,5 @@ export class Terrain {
     if (this.nodes.size > 900 && this.tick % 60 === 0) for (const n of this.nodes.values()) if (n.mesh && !show.has(n) && n.used < this.tick - 240) { this.group.remove(n.mesh); n.mesh.geometry.dispose(); this.nodes.delete(n.k); }
     this.missing = miss; return miss;
   }
-  dispose() { this.dead = true; skyU.uSunMap.value = skyU.white.value; }
+  dispose() { this.dead = true; if (skyU.uSunMap.value === this.sunTex) skyU.uSunMap.value = skyU.white.value; }
 }

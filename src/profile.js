@@ -3,7 +3,7 @@ export const store = { get: (k, d) => { try { return JSON.parse(localStorage.get
 export const SET0 = { coach: true, sens: 1, range: 1, fov: 66, keep: 'wheel', glance: true, ease: true, vibrate: true, vol: .8, keys: {}, psi: 29, seat: 0 };
 export const settings = Object.assign({}, SET0, store.get('set', {})); export const saveSet = () => store.set('set', settings);
 export const stats = Object.assign({ km: 0, time: 0, top: 0, high: 0, stalls: 0, shifts: 0, grinds: 0, wins: 0, races: 0, runs: 0, winch: 0, water: 0, low: 0, friends: 0, drives: 0, since: Date.now() }, store.get('stats', {})); export const saveStats = () => store.set('stats', stats);
-export const places = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith('pg.seen.')) o[k.slice(8)] = store.get(k.slice(3), []).length; } return o; };
+export const places = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith('pg.seen.')) o[k.slice(8)] = store.get(k.slice(3), []).length; } } catch {} return o; };
 export const found = () => Object.values(places()).reduce((a, b) => a + b, 0); export const lessons = () => store.get('lessons', []);
 export const xp = () => Math.round(stats.km * 12 + found() * 25 + lessons().length * 80 + stats.runs * 60 + stats.wins * 90);
 const LV = [[0, 'Learner'], [150, 'Valley driver'], [450, 'Hill driver'], [1000, 'Pass climber'], [2000, 'Trail driver'], [3800, 'High altitude driver'], [6500, 'Himalayan expert'], [11000, 'Pahadi legend']];
