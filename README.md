@@ -54,6 +54,7 @@ npm test
 - Elevation: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
 - Colour: contains modified Copernicus Sentinel data. Land cover: © ESA WorldCover project, CC BY 4.0.
 - Map data: © OpenStreetMap contributors and Overture Maps Foundation, [ODbL](https://opendatacommons.org/licenses/odbl/).
+- Ground photo scans: Poly Haven (CC0).
 - Built with three.js and MQTT.js. Fonts: Khand and Mukta (OFL).
 
 An independent fan project, not connected with Suzuki or Maruti Suzuki.
