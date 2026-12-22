@@ -1,0 +1,7 @@
+node_modules/
+dist/
+__pycache__/
+*.log
+android/.gradle/
+android/app/build/
+android/app/src/main/assets/game/

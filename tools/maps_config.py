@@ -1,0 +1,40 @@
+"""Places in the game. Centres and points are lat, lon (WGS84)."""
+SIZE = 16384  # metres, side of the driveable square
+MAPS = {
+ 'rohtang':   dict(name='Rohtang & Gramphu', state='Himachal Pradesh', c=(32.390, 77.255)),
+ 'chandratal':dict(name='Kunzum La & Chandratal', state='Himachal Pradesh', c=(32.420, 77.625)),
+ 'spiti':     dict(name='Kaza, Key & Kibber', state='Himachal Pradesh', c=(32.275, 78.045)),
+ 'sach':      dict(name='Sach Pass', state='Himachal Pradesh', c=(33.010, 76.240)),
+ 'jalori':    dict(name='Jalori Pass', state='Himachal Pradesh', c=(31.540, 77.385)),
+ 'chopta':    dict(name='Chopta & Tungnath', state='Uttarakhand', c=(30.490, 79.205)),
+ 'mana':      dict(name='Badrinath & Mana', state='Uttarakhand', c=(30.765, 79.480)),
+ 'harkidun':  dict(name='Sankri & Har Ki Dun trail', state='Uttarakhand', c=(31.095, 78.235)),
+}
+# id, name, kind (road | offroad | trek), points the route passes through
+ROUTES = {
+ 'rohtang':[('marhi','Marhi to Rohtang La','road',[(32.3493,77.2183),(32.371,77.2463)]),
+            ('koksar','Rohtang La down to Koksar','road',[(32.371,77.2463),(32.4152,77.2339)]),
+            ('gramphu','Gramphu to Chhatru road','offroad',[(32.396,77.253),(32.345,77.330)])],
+ 'chandratal':[('lake','Kunzum La to Chandratal','offroad',[(32.3946,77.6351),(32.475,77.612)]),
+            ('kunzum','Batal climb to Kunzum La','offroad',[(32.360,77.616),(32.3946,77.6351)]),],
+ 'spiti':[('key','Kaza to Key and Kibber','road',[(32.2244,78.0723),(32.2916,78.0122),(32.3322,78.0086)]),
+            ('chicham','Kibber to Chicham Bridge','road',[(32.3322,78.0086),(32.3400,77.9935)]),
+            ('hikkim','Kaza to Hikkim and Komic','offroad',[(32.2244,78.0723),(32.2472,78.0999),(32.2329,78.1099)]),
+            ('langza','Langza to Hikkim','offroad',[(32.2756,78.0858),(32.2472,78.0999)])],
+ 'sach':[('climb','Alwas to Sach Pass','offroad',[(32.9544,76.1679),(33.006,76.2399)]),
+            ('killar','Sach Pass down to Bhagotu','offroad',[(33.006,76.2399),(33.0146,76.2802)])],
+ 'jalori':[('pass','Shoja to Jalori Pass','road',[(31.5777,77.3595),(31.5374,77.3734)]),
+            ('khanag','Jalori Pass down to Khanag','road',[(31.5374,77.3734),(31.5076,77.4175)]),
+            ('serolsar','Serolsar Lake trail','trek',[(31.5374,77.3734),(31.5375,77.4160)])],
+ 'chopta':[('road','Dogalbitta to Chopta','road',[(30.500,79.1659),(30.4849,79.2000)]),
+            ('tungnath','Chopta to Tungnath trek','trek',[(30.4849,79.2000),(30.4893,79.2173)]),
+            ('mandal','Chopta to Mandal road','road',[(30.4849,79.2000),(30.4600,79.2720)])],
+ 'mana':[('badri','Hanumanchatti to Badrinath','road',[(30.6955,79.5142),(30.7423,79.4930)]),
+            ('mana','Badrinath to Mana','road',[(30.7423,79.4930),(30.7705,79.4959)]),
+            ('pass','Mana Pass track','offroad',[(30.7690,79.4930),(30.8330,79.4850)]),
+            ('vasudhara','Vasudhara Falls trail','trek',[(30.7705,79.4959),(30.7885,79.4550)])],
+ 'harkidun':[('taluka','Sankri to Taluka track','offroad',[(31.078,78.1841),(31.0778,78.2458)]),
+            ('sankri','Motwar to Sankri','road',[(31.0764,78.150),(31.078,78.1841)]),
+            ('kedarkantha','Sankri to Kedarkantha trek','trek',[(31.078,78.1841),(31.0214,78.1715)]),
+            ('gangwar','Taluka to Gangwar trail','trek',[(31.0778,78.2458),(31.1081,78.3128)])],
+}
