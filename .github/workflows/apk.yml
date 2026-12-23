@@ -27,4 +27,4 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk pahadigear.apk
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "PahadiGear" --notes "Latest build"
           gh release upload latest pahadigear.apk --clobber
-          gh release edit latest --title "PahadiGear 2.2.${{ github.run_number }}" --notes "Download pahadigear.apk on the phone and open it. Allow installing from this source when asked. New builds install over old ones. Solo driving works offline; driving with a friend needs internet."
+          gh release edit latest --title "PahadiGear 2.3.${{ github.run_number }}" --notes "Download pahadigear.apk on the phone and open it. Allow installing from this source when asked. New builds install over old ones. Solo driving works offline; driving with a friend needs internet."

@@ -1,7 +1,9 @@
 package com.ezymind.pahadigear;
 
 import android.app.Activity;
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -10,6 +12,8 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -25,6 +29,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net";
     private WebView web;
+    private PermissionRequest ask; // the page waits for the microphone while Android asks the player
 
     @Override
     protected void onCreate(Bundle state) {
@@ -73,6 +78,20 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest r) { // only our own page, only the microphone
+                runOnUiThread(() -> {
+                    boolean mic = false;
+                    for (String s : r.getResources()) mic |= PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(s);
+                    if (!mic || !HOST.equals(r.getOrigin().getHost())) { r.deny(); return; }
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); return; }
+                    if (ask != null) ask.deny();
+                    ask = r;
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 7);
+                });
+            }
+        });
         web.loadUrl("https://" + HOST + "/play.html");
     }
 
@@ -105,6 +124,14 @@ public class MainActivity extends Activity {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                     | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] names, int[] result) {
+        super.onRequestPermissionsResult(code, names, result);
+        if (code != 7 || ask == null) return;
+        if (result.length > 0 && result[0] == PackageManager.PERMISSION_GRANTED) ask.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else ask.deny();
+        ask = null;
     }
 
     @Override protected void onPause() { super.onPause(); web.onPause(); }
