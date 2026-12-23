@@ -4,10 +4,12 @@ The parts below belong to others and keep their own terms.
 MAP DATA
 Roads, trails, rivers, buildings and place names: (c) OpenStreetMap contributors and Overture Maps Foundation,
 available under the Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/).
-The map files derived from it (maps/*/map.json and maps/*/buildings.bin) are offered under the same licence.
+The map files derived from it (maps/*/map.json and maps/*/town.bin) are offered under the same licence.
 Terrain: produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018,
 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 Satellite colour: contains modified Copernicus Sentinel data. Land cover: (c) ESA WorldCover project, CC BY 4.0.
+Building outlines also from Microsoft ML Buildings (ODbL) and Google Open Buildings (CC BY 4.0).
+Building heights: Google Open Buildings 2.5D Temporal, CC BY 4.0, sampled per building and rounded.
 Ground textures: Poly Haven, CC0.
 
 SOFTWARE
