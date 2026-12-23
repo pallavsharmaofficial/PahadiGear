@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if (!HOST.equals(u.getHost())) return null;
-                String p = u.getPath() == null || u.getPath().equals("/") ? "/index.html" : u.getPath();
+                String p = u.getPath() == null || u.getPath().equals("/") ? "/play.html" : u.getPath();
                 try {
                     return new WebResourceResponse(mime(p), null, 200, "OK", Collections.singletonMap("Cache-Control", "no-cache"), getAssets().open("game" + p));
                 } catch (IOException e) {
@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        web.loadUrl("https://" + HOST + "/index.html");
+        web.loadUrl("https://" + HOST + "/play.html");
     }
 
     private static String mime(String p) {
