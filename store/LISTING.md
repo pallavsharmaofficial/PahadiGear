@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| App name | PahadiGear |
+| App name | PahadiGear: Hill Driving |
 | Package | com.ezymind.pahadigear |
-| Category | Games, Racing or Simulation |
+| Category | Games, Simulation |
 | Age | 13+ (voice and text chat with friends) |
-| Price | Free, no ads, no in-app purchases |
+| Price | Free, no in-app purchases. No ads yet; update this and the privacy policy before adding them |
 | Privacy policy | https://pallavsharmaofficial.github.io/PahadiGear/privacy.html |
 | Website | https://pallavsharmaofficial.github.io/PahadiGear/ |
 | Sign-in needed for review | No |
@@ -15,7 +15,7 @@
 
 **Short description**
 
-Drive a 4x4 on real Indian mountain roads, from Ladakh to Kerala. Play offline. No ads.
+Drive a 4x4 on real Indian mountain roads, from Ladakh to Kerala. Play offline or with friends.
 
 **Full description**
 
@@ -38,7 +38,7 @@ The time of day moves as you drive. Weather follows the hour and the season.
 Drive with friends
 Open a private room and send the code. Up to four players can drive, race and talk together. You can mute, block or report a player.
 
-The Rohtang map comes with the app. Other maps are a few MB each, download when you choose them, and then work offline. No account and no ads.
+The Rohtang map comes with the app. Other maps are a few MB each, download when you choose them, and then work offline. No account needed.
 
 PahadiGear is a game. Do not use it for navigation. Many trails in it are for walking only.
 
@@ -46,7 +46,7 @@ PahadiGear is a game. Do not use it for navigation. Many trails in it are for wa
 
 **छोटा विवरण**
 
-लद्दाख से केरल तक भारत की असली पहाड़ी सड़कों पर 4x4 चलाइए। बिना इंटरनेट भी। कोई विज्ञापन नहीं।
+लद्दाख से केरल तक भारत की असली पहाड़ी सड़कों पर 4x4 चलाइए। बिना इंटरनेट भी, दोस्तों के साथ भी।
 
 **पूरा विवरण**
 
@@ -69,6 +69,6 @@ PahadiGear is a game. Do not use it for navigation. Many trails in it are for wa
 दोस्तों के साथ
 निजी कमरा खोलिए और कोड भेजिए। चार लोग तक साथ चला सकते हैं, रेस कर सकते हैं और बात कर सकते हैं। किसी खिलाड़ी को म्यूट, ब्लॉक या रिपोर्ट भी कर सकते हैं।
 
-रोहतांग का मैप ऐप के साथ आता है। बाक़ी मैप कुछ MB के हैं, चुनने पर डाउनलोड होते हैं और फिर बिना इंटरनेट चलते हैं। न अकाउंट, न विज्ञापन।
+रोहतांग का मैप ऐप के साथ आता है। बाक़ी मैप कुछ MB के हैं, चुनने पर डाउनलोड होते हैं और फिर बिना इंटरनेट चलते हैं। अकाउंट की ज़रूरत नहीं।
 
 PahadiGear एक खेल है। इसे रास्ता ढूँढने के लिए इस्तेमाल न करें। इसके कई रास्ते सिर्फ़ पैदल चलने के हैं।
