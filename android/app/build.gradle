@@ -4,15 +4,15 @@ def code = (project.findProperty('versionCode') ?: '1') as int
 
 android {
     namespace 'com.ezymind.pahadigear'
-    compileSdk 34
+    compileSdk 36
     defaultConfig {
         applicationId 'com.ezymind.pahadigear'
         minSdk 26
-        targetSdk 34
+        targetSdk 36
         versionCode code
-        versionName "2.4.${code}"
+        versionName "2.5.${code}"
     }
-    // Test signing so sideloaded builds update in place. A Play Store build needs its own private key.
+    // Test signing so sideloaded builds update in place. With -Pstore nothing is signed here: the Play bundle gets its private key later, on the owner's computer.
     signingConfigs {
         test {
             storeFile file('../pahadigear-test.jks')
@@ -21,6 +21,6 @@ android {
             keyPassword 'pahadigear-test'
         }
     }
-    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.test } }
+    buildTypes { release { minifyEnabled false; signingConfig project.hasProperty('store') ? null : signingConfigs.test } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

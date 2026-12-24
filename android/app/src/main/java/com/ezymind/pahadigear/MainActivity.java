@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 28) getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         open();
     }
 
@@ -139,7 +140,9 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); web.onResume(); }
 
     @Override
-    public void onBackPressed() {
+    public void onBackPressed() { back(); } // Android 12 and older; newer ones call back() directly
+
+    private void back() {
         web.evaluateJavascript("window.__back?window.__back():false", handled -> { if (!"true".equals(handled)) finish(); });
     }
 

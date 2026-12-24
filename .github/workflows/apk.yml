@@ -18,13 +18,17 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.9' }
+        with: { gradle-version: '8.11.1' }
       - run: gradle assembleRelease --no-daemon -PversionCode=${{ github.run_number }}
         working-directory: android
+      # The Play Store bundle, unsigned. The owner signs it with a key that never comes here.
+      - run: cp app/build/outputs/apk/release/app-release.apk ../pahadigear.apk && gradle bundleRelease --no-daemon -Pstore -PversionCode=${{ github.run_number }}
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with: { name: play-bundle, path: android/app/build/outputs/bundle/release/app-release.aab, retention-days: 7, compression-level: 0 }
       # Updated in place, never deleted, so the download link does not break mid-build.
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk pahadigear.apk
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "PahadiGear" --notes "Latest build"
           gh release upload latest pahadigear.apk --clobber
-          gh release edit latest --title "PahadiGear 2.4.${{ github.run_number }}" --notes "Download pahadigear.apk on the phone and open it. Allow installing from this source when asked. New builds install over old ones. Solo driving works offline; driving with a friend needs internet."
+          gh release edit latest --title "PahadiGear 2.5.${{ github.run_number }}" --notes "Download pahadigear.apk on the phone and open it. Allow installing from this source when asked. New builds install over old ones. Solo driving works offline; driving with a friend needs internet."
