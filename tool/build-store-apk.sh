@@ -26,7 +26,11 @@ ASSETS=android/app/src/main/assets
 rm -rf "$ASSETS/game"
 mkdir -p "$ASSETS"
 cp -R site "$ASSETS/game"
-rm -rf "$ASSETS/game/index.html" "$ASSETS/game/site"
+rm -rf "$ASSETS/game/index.html" "$ASSETS/game/site" "$ASSETS/game/sw.js"
+# As in the website build: only the starter map travels with the app.
+for d in "$ASSETS"/game/maps/*/; do
+  [[ "$(basename "$d")" == rohtang ]] || (cd "$d" && rm -f map.json names.json sat.jpg ./*.bin)
+done
 
 (cd android && ./gradlew assembleRelease -Pstore -PversionCode="$CODE")
 

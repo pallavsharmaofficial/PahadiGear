@@ -15,14 +15,14 @@
 
 **Short description**
 
-Drive a 4x4 on the real roads of Himachal and Uttarakhand. Works offline. No ads.
+Drive a 4x4 on real Indian mountain roads, from Ladakh to Kerala. Play offline. No ads.
 
 **Full description**
 
-Drive the hill roads of the Himalaya in a 4x4. The roads, valleys, rivers and villages are built from real map data.
+Drive the hill roads of India in a 4x4. The roads, valleys, rivers and villages are built from real map data.
 
 Real places
-Drive to Rohtang La, Kaza, Kedarnath, Chopta, Manali and many more places in Himachal and Uttarakhand. Follow the arrows to famous temples, passes, lakes and forts, and read why each one is known.
+Choose from 74 maps in Himachal, Uttarakhand, Ladakh, Kashmir, Jammu, Punjab, Rajasthan, Kerala and the North-East. Follow the arrows to famous temples, passes, lakes and forts, and read why each one is known.
 
 Drive your way
 • Just drive: gas, brake and steering
@@ -38,7 +38,7 @@ The time of day moves as you drive. Weather follows the hour and the season.
 Drive with friends
 Open a private room and send the code. Up to four players can drive, race and talk together. You can mute, block or report a player.
 
-Every map is inside the app, so driving alone needs no internet. No account and no ads.
+The Rohtang map comes with the app. Other maps are a few MB each, download when you choose them, and then work offline. No account and no ads.
 
 PahadiGear is a game. Do not use it for navigation. Many trails in it are for walking only.
 
@@ -46,14 +46,14 @@ PahadiGear is a game. Do not use it for navigation. Many trails in it are for wa
 
 **छोटा विवरण**
 
-हिमाचल और उत्तराखंड की असली सड़कों पर 4x4 चलाइए। बिना इंटरनेट भी। कोई विज्ञापन नहीं।
+लद्दाख से केरल तक भारत की असली पहाड़ी सड़कों पर 4x4 चलाइए। बिना इंटरनेट भी। कोई विज्ञापन नहीं।
 
 **पूरा विवरण**
 
-हिमालय की पहाड़ी सड़कों पर 4x4 चलाइए। सड़कें, घाटियाँ, नदियाँ और गाँव असली मैप डेटा से बने हैं।
+भारत की पहाड़ी सड़कों पर 4x4 चलाइए। सड़कें, घाटियाँ, नदियाँ और गाँव असली मैप डेटा से बने हैं।
 
 असली जगहें
-रोहतांग ला, काज़ा, केदारनाथ, चोपता, मनाली और हिमाचल-उत्तराखंड की कई और जगहों पर चलाइए। तीरों के पीछे मशहूर मंदिरों, दर्रों, झीलों और क़िलों तक जाइए और जानिए कि वे क्यों मशहूर हैं।
+हिमाचल, उत्तराखंड, लद्दाख, कश्मीर, जम्मू, पंजाब, राजस्थान, केरल और पूर्वोत्तर के 74 मैप में से चुनिए। तीरों के पीछे मशहूर मंदिरों, दर्रों, झीलों और क़िलों तक जाइए और जानिए कि वे क्यों मशहूर हैं।
 
 अपने तरीक़े से चलाइए
 • सिर्फ़ चलाइए: गैस, ब्रेक और स्टीयरिंग
@@ -69,6 +69,6 @@ PahadiGear is a game. Do not use it for navigation. Many trails in it are for wa
 दोस्तों के साथ
 निजी कमरा खोलिए और कोड भेजिए। चार लोग तक साथ चला सकते हैं, रेस कर सकते हैं और बात कर सकते हैं। किसी खिलाड़ी को म्यूट, ब्लॉक या रिपोर्ट भी कर सकते हैं।
 
-सारे मैप ऐप के अंदर हैं, इसलिए अकेले चलाने के लिए इंटरनेट नहीं चाहिए। न अकाउंट, न विज्ञापन।
+रोहतांग का मैप ऐप के साथ आता है। बाक़ी मैप कुछ MB के हैं, चुनने पर डाउनलोड होते हैं और फिर बिना इंटरनेट चलते हैं। न अकाउंट, न विज्ञापन।
 
 PahadiGear एक खेल है। इसे रास्ता ढूँढने के लिए इस्तेमाल न करें। इसके कई रास्ते सिर्फ़ पैदल चलने के हैं।
