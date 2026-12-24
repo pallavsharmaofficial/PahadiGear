@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | App name | PahadiGear: Hill Driving |
-| Package | com.ezymind.pahadigear |
+| Package | in.vickysolutions.pahadigear |
 | Category | Games, Simulation |
 | Age | 13+ (voice and text chat with friends) |
 | Price | Free, no in-app purchases. No ads yet; update this and the privacy policy before adding them |

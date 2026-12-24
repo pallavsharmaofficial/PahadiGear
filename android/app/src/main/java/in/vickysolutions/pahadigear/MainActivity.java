@@ -1,4 +1,4 @@
-package com.ezymind.pahadigear;
+package in.vickysolutions.pahadigear;
 
 import android.app.Activity;
 import android.app.AlertDialog;
