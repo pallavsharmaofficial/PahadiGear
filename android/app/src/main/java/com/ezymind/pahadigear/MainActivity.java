@@ -25,7 +25,7 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.Locale;
 
-/** The whole game ships inside the APK. It is served to the WebView from a private https origin, so solo driving works offline. */
+/** The game and one map ship inside the APK, served to the WebView from a private https origin. Other maps are downloaded once and kept. */
 public class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net";
     private WebView web;
@@ -149,6 +149,10 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 
     private class Bridge {
+        /** True in the Play Store build, where the store brings updates. */
+        @JavascriptInterface
+        public boolean store() { return getResources().getBoolean(R.bool.store); }
+
         @JavascriptInterface
         public void share(String text) {
             runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)));

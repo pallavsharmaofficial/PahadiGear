@@ -10,7 +10,8 @@ android {
         minSdk 26
         targetSdk 36
         versionCode code
-        versionName "2.5.${code}"
+        versionName "2.6.${code}"
+        resValue 'bool', 'store', project.hasProperty('store') ? 'true' : 'false'
     }
     // Test signing so sideloaded builds update in place. With -Pstore nothing is signed here: the Play bundle gets its private key later, on the owner's computer.
     signingConfigs {

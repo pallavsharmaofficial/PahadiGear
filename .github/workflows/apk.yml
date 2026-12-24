@@ -15,6 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: mkdir -p android/app/src/main/assets && cp -r site android/app/src/main/assets/game && rm -rf android/app/src/main/assets/game/index.html android/app/src/main/assets/game/site
+      # Only the starter map travels with the app; the rest keep their pictures and are downloaded when chosen.
+      - run: cd android/app/src/main/assets/game && rm -f sw.js && for d in maps/*/; do [ "$d" = maps/rohtang/ ] || (cd "$d" && rm -f map.json names.json sat.jpg *.bin); done && du -sh .
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
@@ -35,4 +37,4 @@ jobs:
         run: |
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "PahadiGear" --notes "Latest build"
           gh release upload latest pahadigear.apk --clobber
-          gh release edit latest --title "PahadiGear 2.5.${{ github.run_number }}" --notes "Download pahadigear.apk on the phone and open it. Allow installing from this source when asked. New builds install over old ones. Solo driving works offline; driving with a friend needs internet."
+          gh release edit latest --title "PahadiGear 2.6.${{ github.run_number }}" --notes "Download pahadigear.apk on the phone and open it. Allow installing from this source when asked. New builds install over old ones. Each map is downloaded when you first choose it and then works offline. Driving with a friend needs internet."
