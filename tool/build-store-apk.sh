@@ -38,8 +38,8 @@ mkdir -p "$OUT"
 DEST="$OUT/PahadiGear-build$CODE.apk"
 ALIGNED=$(mktemp)
 "$TOOLS/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$ALIGNED"
-# Asks for the password here. It is not stored or passed on the command line.
-"$TOOLS/apksigner" sign --ks "$KEY" --out "$DEST" "$ALIGNED"
+# Asks for the password, unless KS_PASS_FILE names a private file that holds it.
+"$TOOLS/apksigner" sign --ks "$KEY" ${KS_PASS_FILE:+--ks-pass "file:$KS_PASS_FILE"} --out "$DEST" "$ALIGNED"
 rm -f "$ALIGNED"
 
 CERT=$("$TOOLS/apksigner" verify --print-certs "$DEST")
