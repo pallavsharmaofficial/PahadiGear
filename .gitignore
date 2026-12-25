@@ -5,3 +5,7 @@ __pycache__/
 android/.gradle/
 android/app/build/
 android/app/src/main/assets/game/
+ios/game
+ios/out
+ios/*.xcodeproj
+ios/App/Info.plist

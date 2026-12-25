@@ -176,6 +176,26 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean store() { return getResources().getBoolean(R.bool.store); }
 
+        /** Puts a photo from the game into the gallery. False when the phone is too old for doing that without a storage permission. */
+        @JavascriptInterface
+        public boolean photo(String base64, String name) {
+            if (Build.VERSION.SDK_INT < 29) return false;
+            android.content.ContentValues v = new android.content.ContentValues();
+            v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name.replaceAll("[^A-Za-z0-9._-]", ""));
+            v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            v.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/PahadiGear");
+            Uri u = null;
+            try {
+                u = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (u == null) return false;
+                try (java.io.OutputStream o = getContentResolver().openOutputStream(u)) { o.write(android.util.Base64.decode(base64, android.util.Base64.DEFAULT)); }
+                return true;
+            } catch (Exception e) {
+                if (u != null) getContentResolver().delete(u, null, null);
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public void share(String text) {
             runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)));

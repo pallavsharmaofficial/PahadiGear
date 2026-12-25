@@ -1,0 +1,53 @@
+name: iOS app
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', 'site/assets/**', 'site/play.html', '.github/workflows/ios.yml']
+  workflow_dispatch:
+    inputs:
+      upload: { description: 'Sign and send to App Store Connect (needs the four secrets)', type: boolean, default: false }
+permissions:
+  contents: read
+concurrency:
+  group: ios
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the game into the app, with one map
+        run: |
+          mkdir -p ios/game && cp -R site/ ios/game/ && cd ios/game && rm -rf index.html site sw.js qr.png
+          for d in maps/*/; do [ "$d" = maps/rohtang/ ] || (cd "$d" && rm -f map.json names.json sat.jpg *.bin); done; du -sh .
+      - run: brew install xcodegen && cd ios && xcodegen
+      # Every push: build without signing and start the app in a simulator.
+      - name: Build for the simulator
+        run: |
+          cd ios && xcodebuild -project PahadiGear.xcodeproj -scheme PahadiGear -sdk iphonesimulator -configuration Release -derivedDataPath out CODE_SIGNING_ALLOWED=NO ARCHS=arm64 -quiet build
+      - name: Start it and take pictures
+        run: |
+          D=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-9]' | head -1 | grep -oE '[0-9A-F-]{36}'); echo "$D"
+          xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b
+          xcrun simctl install "$D" ios/out/Build/Products/Release-iphonesimulator/PahadiGear.app
+          xcrun simctl launch "$D" in.vickysolutions.pahadigear; sleep 25; mkdir shots; xcrun simctl io "$D" screenshot shots/home.png
+          xcrun simctl spawn "$D" log show --last 2m --predicate 'process == "PahadiGear"' --style compact | tail -40 || true
+          xcrun simctl listapps "$D" | grep -A3 vickysolutions || true
+      - uses: actions/upload-artifact@v4
+        with: { name: ios-pictures, path: shots }
+      # Only when asked for: a signed build goes to App Store Connect. The key lives in the repository secrets, never in the files.
+      - name: Sign and upload
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload }}
+        env:
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          [ -n "$KEY" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] && [ -n "$TEAM" ] || { echo "::error::Add the secrets ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID and APPLE_TEAM_ID first"; exit 1; }
+          umask 077; K="$RUNNER_TEMP/key.p8"; printf '%s' "$KEY" > "$K"; trap 'rm -f "$K"' EXIT
+          A="-allowProvisioningUpdates -authenticationKeyPath $K -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER"; cd ios
+          xcodebuild -project PahadiGear.xcodeproj -scheme PahadiGear -destination generic/platform=iOS -archivePath out/P.xcarchive DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} $A -quiet archive
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>teamID</key><string>%s</string></dict></plist>' "$TEAM" > out/export.plist
+          xcodebuild -exportArchive -archivePath out/P.xcarchive -exportOptionsPlist out/export.plist $A

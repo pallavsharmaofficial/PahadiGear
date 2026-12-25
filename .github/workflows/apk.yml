@@ -37,4 +37,4 @@ jobs:
         run: |
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "PahadiGear" --notes "Latest build"
           gh release upload latest pahadigear.apk --clobber
-          gh release edit latest --title "PahadiGear 2.7.${{ github.run_number }}" --notes "Download pahadigear.apk on the phone and open it. Allow installing from this source when asked. Coming from 2.6 or earlier: this installs as a new app, so delete the old one afterwards; progress does not move across. Later builds install over this one. Each map is downloaded when you first choose it and then works offline. Driving with a friend needs internet."
+          gh release edit latest --title "PahadiGear 2.8.${{ github.run_number }}" --notes "Download pahadigear.apk on the phone and open it. Allow installing from this source when asked. Coming from 2.6 or earlier: this installs as a new app, so delete the old one afterwards; progress does not move across. Later builds install over this one. Each map is downloaded when you first choose it and then works offline. Driving with a friend needs internet."

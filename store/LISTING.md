@@ -15,14 +15,20 @@
 
 **Short description**
 
-Drive a 4x4 on real Indian mountain roads, from Ladakh to Kerala. Play offline or with friends.
+Drive a 4x4 on real Indian mountain roads, from Ladakh to Banaras and Kerala. Play offline or with friends.
 
 **Full description**
 
 Drive the hill roads of India in a 4x4. The roads, valleys, rivers and villages are built from real map data.
 
 Real places
-Choose from 74 maps in Himachal, Uttarakhand, Ladakh, Kashmir, Jammu, Punjab, Rajasthan, Kerala and the North-East. Follow the arrows to famous temples, passes, lakes and forts, and read why each one is known.
+Choose from 90 maps in Himachal, Uttarakhand, Ladakh, Kashmir, Jammu, Punjab, Delhi NCR, Uttar Pradesh, Rajasthan, Kerala and the North-East. Follow the arrows to more than 300 famous temples, ghats, passes, lakes and forts, and read why each one is known.
+
+Places that are alive
+See the evening aarti in Banaras, boats at the Sangam, pilgrims, markets, pigeons and camels. Ring the bell, float a lamp, take a boat, drink chai and collect a stamp for each place.
+
+Small jobs
+Give a gentle ride, carry glass bangles, find a place by its clue, or take a photo for a magazine. Three new goals every day.
 
 Drive your way
 • Just drive: gas, brake and steering
@@ -53,7 +59,13 @@ PahadiGear is a game. Do not use it for navigation. Many trails in it are for wa
 भारत की पहाड़ी सड़कों पर 4x4 चलाइए। सड़कें, घाटियाँ, नदियाँ और गाँव असली मैप डेटा से बने हैं।
 
 असली जगहें
-हिमाचल, उत्तराखंड, लद्दाख, कश्मीर, जम्मू, पंजाब, राजस्थान, केरल और पूर्वोत्तर के 74 मैप में से चुनिए। तीरों के पीछे मशहूर मंदिरों, दर्रों, झीलों और क़िलों तक जाइए और जानिए कि वे क्यों मशहूर हैं।
+हिमाचल, उत्तराखंड, लद्दाख, कश्मीर, जम्मू, पंजाब, दिल्ली एनसीआर, उत्तर प्रदेश, राजस्थान, केरल और पूर्वोत्तर के 90 मैप में से चुनिए। तीरों के पीछे 300 से ज़्यादा मशहूर मंदिरों, घाटों, दर्रों, झीलों और क़िलों तक जाइए और जानिए कि वे क्यों मशहूर हैं।
+
+जीती-जागती जगहें
+बनारस की शाम की आरती, संगम की नावें, तीर्थयात्री, बाज़ार, कबूतर और ऊँट देखिए। घंटी बजाइए, दीया बहाइए, नाव की सैर कीजिए, चाय पीजिए और हर जगह की मुहर जमा कीजिए।
+
+छोटे काम
+किसी को आराम से पहुँचाइए, काँच की चूड़ियाँ ले जाइए, पहेली से जगह ढूँढिए या पत्रिका के लिए फ़ोटो खींचिए। हर दिन तीन नए लक्ष्य।
 
 अपने तरीक़े से चलाइए
 • सिर्फ़ चलाइए: गैस, ब्रेक और स्टीयरिंग

@@ -1,0 +1,36 @@
+# XcodeGen reads this and writes PahadiGear.xcodeproj, so no project file has to be kept by hand:  cd ios && xcodegen
+name: PahadiGear
+options: { bundleIdPrefix: in.vickysolutions, deploymentTarget: { iOS: "16.4" }, createIntermediateGroups: true }
+settings:
+  base:
+    MARKETING_VERSION: "2.8"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  PahadiGear:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - { path: game, type: folder, buildPhase: resources }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: in.vickysolutions.pahadigear } }
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: PahadiGear
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.racing-games
+        UILaunchScreen: { UIColorName: Launch }
+        UIRequiredDeviceCapabilities: [arm64]
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        "UISupportedInterfaceOrientations~ipad": [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSMicrophoneUsageDescription: Your voice goes to the friends in your room when you switch the microphone on.
+        NSPhotoLibraryAddUsageDescription: Photos you take in the game are saved to your library.
+        ITSAppUsesNonExemptEncryption: false
