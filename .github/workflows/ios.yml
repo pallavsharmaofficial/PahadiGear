@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-26 # Xcode 26: the App Store takes only apps built with the iOS 26 SDK or newer
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
