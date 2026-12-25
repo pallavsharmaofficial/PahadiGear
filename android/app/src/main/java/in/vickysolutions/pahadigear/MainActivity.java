@@ -1,8 +1,10 @@
-package com.ezymind.pahadigear;
+package in.vickysolutions.pahadigear;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -37,7 +39,27 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 28) getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
-        open();
+        if (!oldWebView()) open();
+    }
+
+    /** The game needs a WebView from 2021 or later. On an older one the page fails silently and the screen stays blank, so say what to do. */
+    private boolean oldWebView() {
+        PackageInfo p = WebView.getCurrentWebViewPackage();
+        if (p == null || p.versionName == null) return false;
+        try {
+            if (Integer.parseInt(p.versionName.split("\\.")[0]) >= 94) return false;
+        } catch (NumberFormatException e) { return false; }
+        new AlertDialog.Builder(this)
+                .setTitle("One update needed")
+                .setMessage("PahadiGear needs a newer Android System WebView, the part of Android that draws the game. Update it in your app store, then open PahadiGear again.")
+                .setCancelable(false)
+                .setPositiveButton("Update", (d, w) -> {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + p.packageName))); } catch (Exception ignored) {}
+                    finish();
+                })
+                .setNegativeButton("Close", (d, w) -> finish())
+                .show();
+        return true;
     }
 
     private void open() {
@@ -135,18 +157,19 @@ public class MainActivity extends Activity {
         ask = null;
     }
 
-    @Override protected void onPause() { super.onPause(); web.onPause(); }
+    @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
 
     @Override
     public void onBackPressed() { back(); } // Android 12 and older; newer ones call back() directly
 
     private void back() {
+        if (web == null) { finish(); return; }
         web.evaluateJavascript("window.__back?window.__back():false", handled -> { if (!"true".equals(handled)) finish(); });
     }
 
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
 
     private class Bridge {
         /** True in the Play Store build, where the store brings updates. */
