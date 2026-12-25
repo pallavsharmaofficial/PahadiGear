@@ -34,3 +34,13 @@ targets:
         NSMicrophoneUsageDescription: Your voice goes to the friends in your room when you switch the microphone on.
         NSPhotoLibraryAddUsageDescription: Photos you take in the game are saved to your library.
         ITSAppUsesNonExemptEncryption: false
+  PahadiGearTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: PahadiGear }]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: in.vickysolutions.pahadigear.tests, GENERATE_INFOPLIST_FILE: YES } }
+schemes:
+  PahadiGear:
+    build: { targets: { PahadiGear: all, PahadiGearTests: [test] } }
+    test: { targets: [PahadiGearTests] }

@@ -31,10 +31,14 @@ jobs:
           D=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-9]' | head -1 | grep -oE '[0-9A-F-]{36}'); echo "$D"
           xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b
           xcrun simctl install "$D" ios/out/Build/Products/Release-iphonesimulator/PahadiGear.app
-          xcrun simctl launch "$D" in.vickysolutions.pahadigear; sleep 25; mkdir shots; xcrun simctl io "$D" screenshot shots/home.png
-          xcrun simctl spawn "$D" log show --last 2m --predicate 'process == "PahadiGear"' --style compact | tail -40 || true
-          xcrun simctl listapps "$D" | grep -A3 vickysolutions || true
+          xcrun simctl launch "$D" in.vickysolutions.pahadigear; sleep 15; mkdir shots; xcrun simctl io "$D" screenshot shots/home.png; xcrun simctl terminate "$D" in.vickysolutions.pahadigear
+          echo "SIM=$D" >> "$GITHUB_ENV"
+      # A robot plays: starts a drive, presses the gas, opens another map. Small pictures go into the log.
+      - name: Play it
+        run: |
+          cd ios && xcodebuild test -project PahadiGear.xcodeproj -scheme PahadiGear -destination "id=$SIM" -derivedDataPath out CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= 2>&1 | grep -E 'PIC |PRESSED|NOT FOUND|error|Test Case|TEST|^ +[A-Z][A-Za-z]+, 0x'; exit ${PIPESTATUS[0]}
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: ios-pictures, path: shots }
       # Only when asked for: a signed build goes to App Store Connect. The key lives in the repository secrets, never in the files.
       - name: Sign and upload
