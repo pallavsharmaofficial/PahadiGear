@@ -32,6 +32,8 @@ for d in "$ASSETS"/game/maps/*/; do
   [[ "$(basename "$d")" == rohtang ]] || (cd "$d" && rm -f map.json names.json sat.jpg ./*.bin)
 done
 
+python3 tool/store-bundle.py "$ASSETS/game"
+
 (cd android && ./gradlew assembleRelease -Pstore -PversionCode="$CODE")
 
 mkdir -p "$OUT"
