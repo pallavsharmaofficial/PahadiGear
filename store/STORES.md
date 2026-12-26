@@ -24,7 +24,7 @@ Texts are in LISTING.md. Pictures: `play/`, `iphone/` (6.9 inch, 2868 x 1320), `
 
 | Question | Answer | Why |
 |---|---|---|
-| Play: does the app collect or share data? | No | No account, ads or analytics. Room messages and voice are encrypted between the players |
+| Play: does the app collect or share data? | No | No account, ads or analytics. The World map asks public map stores for map squares the player taps; that is not the player's location and is not kept by us. Room messages and voice are encrypted between the players |
 | Play: is data encrypted in transit? | Yes | |
 | Play: permissions | Internet, microphone | Microphone only for voice chat, after a tap |
 | Apple: data collected | Data Not Collected | Nothing is kept by us or a partner |

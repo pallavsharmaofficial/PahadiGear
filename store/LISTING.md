@@ -24,6 +24,12 @@ Drive the hill roads of India in a 4x4. The roads, valleys, rivers and villages 
 Real places
 Choose from 90 maps in Himachal, Uttarakhand, Ladakh, Kashmir, Jammu, Punjab, Delhi NCR, Uttar Pradesh, Rajasthan, Kerala and the North-East. Follow the arrows to more than 300 famous temples, ghats, passes, lakes and forts, and read why each one is known.
 
+The whole world
+Tap any place on the world map. The game fetches its real roads, hills and houses, builds the map on your phone and lets you drive there. This needs internet the first time.
+
+Real traffic
+Cars, autos, bikes, buses, trucks and tractors share the road. Choose how busy it is, or turn it off.
+
 Places that are alive
 See the evening aarti in Banaras, boats at the Sangam, pilgrims, markets, pigeons and camels. Ring the bell, float a lamp, take a boat, drink chai and collect a stamp for each place.
 

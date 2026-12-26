@@ -8,6 +8,8 @@ A 4x4 driving game on the real roads of Himachal, Uttarakhand, Ladakh, Kashmir, 
 
 <img src="site/qr.png" alt="QR code for the Android app" width="220">
 
+Or open the World map and tap any place on Earth: the game fetches its real roads, hills and houses and builds the map on your device.
+
 Choose a place on the map and follow the arrows, or take a tour of more than 300 famous temples, passes, lakes and forts, each with a note on why it is famous.
 
 The time of day moves while you drive, and the weather follows the hour and the season.
